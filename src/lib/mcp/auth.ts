@@ -48,13 +48,19 @@ function jwtClaims(token: string): Record<string, unknown> {
 /// The request carries no locale, so it is English and es-419 together, and
 /// the AI client answers in the person's language anyway.
 export const HIPAA_REFUSAL_MESSAGE =
-    "Your TalkPilot workspace uses HIPAA mode, so the Claude and ChatGPT connector is turned off for it. " +
-    "Open your calls in the TalkPilot app or at https://teams.talkpilot.co instead. / " +
+    "Your TalkPilot workspace uses HIPAA mode, so the Claude and ChatGPT connector is off. " +
+    "The connector would send your call transcripts and summaries to Claude or ChatGPT, " +
+    "and they are not covered by your HIPAA agreement (BAA) with TalkPilot. " +
+    "Your calls are safe and still open in the TalkPilot app and at https://teams.talkpilot.co. / " +
     "Tu espacio de TalkPilot usa el modo HIPAA, así que el conector de Claude y ChatGPT está apagado. " +
-    "Abre tus llamadas en la app de TalkPilot o en https://teams.talkpilot.co."
+    "El conector enviaría las transcripciones y los resúmenes de tus llamadas a Claude o ChatGPT, " +
+    "y ellos no están cubiertos por tu acuerdo HIPAA (BAA) con TalkPilot. " +
+    "Tus llamadas están seguras y se siguen abriendo en la app de TalkPilot y en https://teams.talkpilot.co."
 const UNAVAILABLE_MESSAGE =
-    "TalkPilot can't check your workspace right now. Try again in a minute. / " +
-    "TalkPilot no puede revisar tu espacio ahora. Inténtalo de nuevo en un minuto."
+    "TalkPilot couldn't check if your workspace uses HIPAA mode, so it stopped here to keep patient data safe. " +
+    "Try again in a minute. / " +
+    "TalkPilot no pudo revisar si tu espacio usa el modo HIPAA, así que se detuvo aquí para proteger los datos de los pacientes. " +
+    "Inténtalo de nuevo en un minuto."
 
 /// Thrown when the user is fine but must not use the connector.
 export class HipaaOrgRefusal extends Error {
