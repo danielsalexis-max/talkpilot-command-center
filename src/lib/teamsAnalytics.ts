@@ -10,7 +10,8 @@
 ///   / `surface` keep it separable from B2C. Workspaces are a PostHog GROUP
 ///   (`organization`), so funnels can be read per company, not just per person.
 /// - **Hotjar** (same site as talkpilot.co) for recordings/heatmaps of the
-///   wizard and dashboard.
+///   wizard and dashboard. It loads only after the workspace is known not to
+///   be in HIPAA mode (D-1141); a HIPAA workspace gets no PostHog and no Hotjar.
 /// - **Meta pixel + LinkedIn Insight** on /start only — the ad platforms
 ///   need the conversion on the page where it happens (D-611 flagged that
 ///   pilot-first signups were invisible to Meta).
@@ -33,6 +34,7 @@ type PH = {
     group: (type: string, key: string, p?: Props) => void
     register: (p: Props) => void
     opt_out_capturing: () => void
+    stopSessionRecording?: () => void
     reset: () => void
     __loaded?: boolean
 }
@@ -63,10 +65,51 @@ let adPixelsBooted = false
 let hjUserId: string | null = null
 // The e2e identity's workspaces are not leads; Meta must never optimize on them.
 let adOptOut = false
+// HIPAA mode (D-1141): once set, nothing records or captures for the rest of
+// the page's life. Hotjar waits for allowRecordings() so it can't start first.
+let phiSafe = false
+let recordingsAllowed = false
+let hotjarBooted = false
+
+/// HIPAA mode (D-1141). Call before any call content from the vault reaches
+/// the page, and as soon as the workspace is known to be in HIPAA mode.
+/// PostHog stops (recording and capture) and Hotjar never loads. PostHog,
+/// Hotjar and Vercel have no BAA, so a recording of a vault transcript on
+/// screen would be a leak. Idempotent and permanent for the page.
+export function enterPhiSafeMode() {
+    phiSafe = true
+    try {
+        window.posthog?.stopSessionRecording?.()
+        window.posthog?.opt_out_capturing()
+    } catch { /* never break the page */ }
+}
+
+/// Hotjar records the screen, so it only loads once AppShell knows the
+/// workspace is NOT in HIPAA mode (or nobody is signed in). If that answer
+/// never comes, Hotjar stays off: missing a recording is better than
+/// recording patient data.
+export function allowRecordings() {
+    recordingsAllowed = true
+    bootHotjar()
+}
+
+function bootHotjar() {
+    if (hotjarBooted || phiSafe || !recordingsAllowed || !booted) return
+    hotjarBooted = true
+    try {
+        window.hj = window.hj || function (...a: unknown[]) {
+            ((window.hj as unknown as { q?: unknown[] }).q ||= []).push(a)
+        }
+        ;(window as unknown as { _hjSettings: Props })._hjSettings = { hjid: HOTJAR_ID, hjsv: 6 }
+        addScript(`https://static.hotjar.com/c/hotjar-${HOTJAR_ID}.js?sv=6`)
+        // identifyTeamsUser() may have run before Hotjar was allowed in.
+        if (hjUserId) window.hj("identify", hjUserId, { b2b: true })
+    } catch { /* never break the page */ }
+}
 
 /// PostHog + Hotjar, on every Command Center page.
 export function initTeamsAnalytics() {
-    if (booted || !onProdHost()) return
+    if (booted || phiSafe || !onProdHost()) return
     // D-673: /connected/files carries a sign-in ticket in its URL. PostHog's
     // pageview and Hotjar's recording would both store it; that page runs
     // without analytics.
@@ -94,13 +137,8 @@ export function initTeamsAnalytics() {
         window.posthog?.register({ product: "teams" })
     } catch { /* never break the page */ }
 
-    try {
-        window.hj = window.hj || function (...a: unknown[]) {
-            ((window.hj as unknown as { q?: unknown[] }).q ||= []).push(a)
-        }
-        ;(window as unknown as { _hjSettings: Props })._hjSettings = { hjid: HOTJAR_ID, hjsv: 6 }
-        addScript(`https://static.hotjar.com/c/hotjar-${HOTJAR_ID}.js?sv=6`)
-    } catch { /* never break the page */ }
+    // Hotjar waits for allowRecordings() (HIPAA mode, D-1141).
+    bootHotjar()
 }
 
 /// Meta pixel + LinkedIn Insight — /start only (the ad-conversion page).
@@ -133,7 +171,7 @@ function surfaceOf(path: string): string {
 /// added here so nothing in the B2B app can emit an un-namespaced event.
 export function track(event: string, props: Props = {}) {
     try {
-        if (!onProdHost()) return
+        if (!onProdHost() || phiSafe) return
         // A page's mount effect runs before AppShell's, so /start's
         // start_viewed and checkout_completed fired before init and were
         // dropped. Booting here (idempotent) queues them on the stub instead.
@@ -150,7 +188,7 @@ export function track(event: string, props: Props = {}) {
 /// addresses are tagged so insights can exclude them.
 export function identifyTeamsUser(userId: string, email: string | null | undefined, props: Props = {}) {
     try {
-        if (!onProdHost()) return
+        if (!onProdHost() || phiSafe) return
         initTeamsAnalytics()
         if (!window.posthog) return
         const e = (email ?? "").toLowerCase()
@@ -171,7 +209,7 @@ export function identifyTeamsUser(userId: string, email: string | null | undefin
 /// The workspace as a PostHog group — company-level funnels and properties.
 export function groupOrg(orgId: string, props: Props = {}) {
     try {
-        if (!onProdHost()) return
+        if (!onProdHost() || phiSafe) return
         initTeamsAnalytics()
         window.posthog?.group("organization", orgId, props)
         if (hjUserId) {
@@ -189,7 +227,7 @@ export function groupOrg(orgId: string, props: Props = {}) {
 /// and heatmap lumped the whole session onto the first page.
 export function hjStateChange(url: string) {
     try {
-        if (!onProdHost()) return
+        if (!onProdHost() || phiSafe) return
         window.hj?.("stateChange", url)
     } catch { /* never break the page */ }
 }

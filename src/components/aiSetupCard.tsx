@@ -12,6 +12,7 @@ import { useLocale } from "@/i18n/LocaleProvider"
 import { aiSetupCopy, CLAUDE_URL, CHATGPT_URL } from "@/lib/aiSetup"
 import { track } from "@/lib/teamsAnalytics"
 import { MCP_CONNECTOR_URL } from "@/components/aiConnector"
+import { useHipaa } from "@/lib/useOrg"
 
 function useCopy(): [string | null, (key: string, text: string) => void] {
     const [copied, setCopied] = useState<string | null>(null)
@@ -25,9 +26,13 @@ export function AISetupCard({ surface }: { surface: "home" | "playbook" }) {
     const { locale } = useLocale()
     const c = aiSetupCopy(locale)
     const [copied, copy] = useCopy()
+    // The connector refuses HIPAA orgs (D-1141), so don't invite them to set it up.
+    const hipaa = useHipaa()
 
     const btn = "shrink-0 rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--color-text)] hover:bg-[var(--color-hover)] transition-colors"
     const num = "flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold bg-[var(--color-accent-subtle)] text-[var(--color-accent-deep)]"
+
+    if (hipaa !== false) return null
 
     return (
         <div className="tp-screen bg-[var(--color-surface)] rounded-2xl border border-[var(--color-border)] p-6 sm:p-8 shadow-sm max-w-2xl">

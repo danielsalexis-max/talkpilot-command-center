@@ -4,13 +4,14 @@ import Link from "next/link"
 import { Suspense, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { supabase } from "@/lib/supabase"
-import { useOrg, OrgBanners } from "@/lib/useOrg"
+import { useOrg, OrgBanners, HipaaNote } from "@/lib/useOrg"
 import { SettingsTab, BillingTab } from "@/components/orgTabs"
 import { SecurityTab, AuditTab } from "@/components/securityTabs"
 import { IntegrationsTab } from "@/components/integrationsTab"
 import { ApiWebhooksTab } from "@/components/apiWebhooksTab"
 import { apiWebhooksCopy } from "@/lib/apiWebhooksCopy"
 import { aiSetupCopy } from "@/lib/aiSetup"
+import { hipaaCopy } from "@/lib/hipaaCopy"
 import { PageSkeleton } from "@/components/homeStates"
 import { getSkinPref, setSkinPref, type SkinPref } from "@/lib/skin"
 import { useLocale, useT } from "@/i18n/LocaleProvider"
@@ -47,7 +48,7 @@ function SettingsPageInner() {
     const router = useRouter()
     const params = useSearchParams()
     const t = useT()
-    const { org, orgId, loading, reload } = useOrg()
+    const { org, orgId, loading, reload, hipaa } = useOrg()
     const { locale } = useLocale()
     const TABS: { key: Tab; label: string }[] = [
         { key: "org",      label: t.settingsPage.tabOrg      },
@@ -124,11 +125,14 @@ function SettingsPageInner() {
                 ))}
             </div>
 
+            {tab === "org" && hipaa && <HipaaNote />}
             {tab === "org" && (
                 <SettingsTab org={org} onSaved={reload} extra={<AppearanceCard />} />
             )}
-            {tab === "integrations" && <IntegrationsTab org={org} onSaved={reload} />}
-            {tab === "api"      && <ApiWebhooksTab orgId={orgId} org={org} />}
+            {tab === "integrations" && <IntegrationsTab org={org} onSaved={reload} hipaa={hipaa} />}
+            {/* The API is off for HIPAA orgs (api_enabled() says no, D-1141). */}
+            {tab === "api" && hipaa && <HipaaNote body={hipaaCopy(locale).apiOff} />}
+            {tab === "api" && !hipaa && <ApiWebhooksTab orgId={orgId} org={org} />}
             {tab === "security" && <SecurityTab orgId={orgId} org={org} />}
             {tab === "audit"    && <AuditTab orgId={orgId} />}
             {tab === "billing"  && <BillingTab orgId={orgId} trialEndsAt={org.trial_ends_at ?? null} />}

@@ -41,19 +41,110 @@ function jwtClaims(token: string): Record<string, unknown> {
     }
 }
 
+/// HIPAA mode (D-1141): call content for a HIPAA org lives in the AWS vault,
+/// and HIPAA v1 is core only, so the Claude / ChatGPT connector is off for
+/// those orgs. This server runs on Vercel, which has no BAA. The text is what
+/// Claude or ChatGPT shows the person; it says why and what to use instead.
+/// The request carries no locale, so it is English and es-419 together, and
+/// the AI client answers in the person's language anyway.
+export const HIPAA_REFUSAL_MESSAGE =
+    "Your TalkPilot workspace uses HIPAA mode, so the Claude and ChatGPT connector is turned off for it. " +
+    "Open your calls in the TalkPilot app or at https://teams.talkpilot.co instead. / " +
+    "Tu espacio de TalkPilot usa el modo HIPAA, así que el conector de Claude y ChatGPT está apagado. " +
+    "Abre tus llamadas en la app de TalkPilot o en https://teams.talkpilot.co."
+const UNAVAILABLE_MESSAGE =
+    "TalkPilot can't check your workspace right now. Try again in a minute. / " +
+    "TalkPilot no puede revisar tu espacio ahora. Inténtalo de nuevo en un minuto."
+
+/// Thrown when the user is fine but must not use the connector.
+export class HipaaOrgRefusal extends Error {
+    constructor() { super("hipaa_org") }
+}
+
+/// `true` when the user's workspace is in HIPAA mode. Reads `get_org_context`
+/// as the user, so it needs no service key. Fails closed: if the answer can't
+/// be read, the caller must refuse.
+async function orgIsHipaa(sb: SupabaseClient): Promise<boolean> {
+    const { data, error } = await sb.rpc("get_org_context")
+    if (error) throw new Error("org_context_unavailable")
+    return !!(data && typeof data === "object" && (data as { hipaa?: unknown }).hipaa === true)
+}
+
+type Checked =
+    | { ok: true; info: AuthInfo }
+    | { ok: false; reason: "invalid" | "hipaa" | "unavailable" }
+
+/// One check per request, shared by `hipaaRefusalResponse` (which runs first
+/// and can answer with a readable 403) and `verifyToken` (which mcp-handler
+/// calls and which only knows how to say "invalid token").
+const checks = new WeakMap<Request, Promise<Checked>>()
+
+function check(req: Request, bearer?: string): Promise<Checked> {
+    const cached = checks.get(req)
+    if (cached) return cached
+    const p = (async (): Promise<Checked> => {
+        if (!bearer) return { ok: false, reason: "invalid" }
+        const sb = supabaseAs(bearer)
+        const { data, error } = await sb.auth.getUser(bearer)
+        if (error || !data.user) return { ok: false, reason: "invalid" }
+        try {
+            if (await orgIsHipaa(sb)) return { ok: false, reason: "hipaa" }
+        } catch {
+            return { ok: false, reason: "unavailable" }
+        }
+        const claims = jwtClaims(bearer)
+        return {
+            ok: true,
+            info: {
+                token: bearer,
+                clientId: typeof claims.client_id === "string" ? claims.client_id : "talkpilot",
+                scopes: typeof claims.scope === "string" ? claims.scope.split(" ").filter(Boolean) : [],
+                expiresAt: typeof claims.exp === "number" ? claims.exp : undefined,
+                extra: { userId: data.user.id, email: data.user.email ?? null },
+            },
+        }
+    })()
+    checks.set(req, p)
+    return p
+}
+
+function bearerOf(req: Request): string | undefined {
+    const [type, token] = (req.headers.get("Authorization") ?? "").split(" ")
+    return type?.toLowerCase() === "bearer" && token ? token : undefined
+}
+
+/// Runs before mcp-handler. A signed-in member of a HIPAA org gets a 403 with
+/// a message the AI client can show, instead of the bare 401 that would send
+/// it into a sign-in loop. If the HIPAA answer can't be read, 503 (fail
+/// closed). Returns null when the request should go on.
+export async function hipaaRefusalResponse(req: Request): Promise<Response | null> {
+    const bearer = bearerOf(req)
+    if (!bearer) return null
+    const r = await check(req, bearer)
+    if (r.ok || r.reason === "invalid") return null
+    const hipaa = r.reason === "hipaa"
+    return new Response(JSON.stringify({
+        jsonrpc: "2.0",
+        id: null,
+        error: {
+            code: -32001,
+            message: hipaa ? HIPAA_REFUSAL_MESSAGE : UNAVAILABLE_MESSAGE,
+            data: { reason: hipaa ? "hipaa_org" : "org_context_unavailable" },
+        },
+    }), {
+        status: hipaa ? 403 : 503,
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    })
+}
+
 /// Verifies the bearer with Supabase Auth (a real round-trip, so a revoked
-/// grant or a signed-out session stops working immediately, not at expiry).
-export async function verifyToken(_req: Request, bearer?: string): Promise<AuthInfo | undefined> {
-    if (!bearer) return undefined
-    const sb = supabaseAs(bearer)
-    const { data, error } = await sb.auth.getUser(bearer)
-    if (error || !data.user) return undefined
-    const claims = jwtClaims(bearer)
-    return {
-        token: bearer,
-        clientId: typeof claims.client_id === "string" ? claims.client_id : "talkpilot",
-        scopes: typeof claims.scope === "string" ? claims.scope.split(" ").filter(Boolean) : [],
-        expiresAt: typeof claims.exp === "number" ? claims.exp : undefined,
-        extra: { userId: data.user.id, email: data.user.email ?? null },
-    }
+/// grant or a signed-out session stops working immediately, not at expiry),
+/// and refuses members of HIPAA orgs (D-1141). The route answers those with
+/// `hipaaRefusalResponse` first; this refusal is the backstop, so no tool can
+/// ever run for them even if that check is skipped.
+export async function verifyToken(req: Request, bearer?: string): Promise<AuthInfo | undefined> {
+    const r = await check(req, bearer)
+    if (r.ok) return r.info
+    if (r.reason === "invalid") return undefined
+    throw new HipaaOrgRefusal()
 }

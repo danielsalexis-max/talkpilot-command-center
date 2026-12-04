@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase"
 import type { OrgInfo } from "@/components/orgTabs"
 import { useLocale } from "@/i18n/LocaleProvider"
 import { EmailLink } from "@/components/EmailLink"
+import { hipaaCopy } from "@/lib/hipaaCopy"
 
 /// Shared org loader for the config surfaces (/playbook, /settings).
 /// Mirrors the old Admin page's bootstrap: get_org_context first, then a
@@ -15,10 +16,14 @@ export function useOrg() {
     const [org, setOrg]         = useState<OrgInfo | null>(null)
     const [orgId, setOrgId]     = useState<string | null>(null)
     const [loading, setLoading] = useState(true)
+    /// HIPAA mode (D-1141), from get_org_context. A suspended org's context is
+    /// null, so this reads false there; such an org has no dashboard anyway.
+    const [hipaa, setHipaa]     = useState(false)
 
     const reload = useCallback(async () => {
         const { data: ctx } = await supabase.rpc("get_org_context")
         let id: string | null = ctx?.org_id ?? null
+        setHipaa(ctx?.hipaa === true)
         if (!id) {
             const { data: membership } = await supabase.from("org_members")
                 .select("org_id").eq("status", "active").limit(1).maybeSingle()
@@ -35,7 +40,7 @@ export function useOrg() {
 
     useEffect(() => { reload() }, [reload])
 
-    return { org, orgId, loading, reload }
+    return { org, orgId, loading, reload, hipaa }
 }
 
 /// Suspension / cancellation banners shared by the config surfaces.
@@ -64,4 +69,35 @@ export function OrgBanners({ org }: { org: OrgInfo }) {
             )}
         </>
     )
+}
+
+/// "HIPAA mode is on" (D-1141): what it means for this workspace, in one card.
+/// `body` overrides the general text where a page needs to say what is off
+/// on it.
+export function HipaaNote({ body }: { body?: string }) {
+    const { locale } = useLocale()
+    const c = hipaaCopy(locale)
+    return (
+        <div role="note" className="bg-[var(--color-accent-subtle)] border border-[var(--color-accent-light)] rounded-xl p-4">
+            <p className="text-sm font-semibold text-[var(--color-text)]">{c.noteTitle}</p>
+            <p className="text-xs text-[var(--color-text-secondary)] mt-1 leading-relaxed">{body ?? c.noteBody}</p>
+        </div>
+    )
+}
+
+/// Just the HIPAA flag (D-1141), for components that don't need the whole org.
+/// null until known, so callers can hold back a feature that is off in HIPAA
+/// mode instead of flashing it.
+export function useHipaa(): boolean | null {
+    const [hipaa, setHipaa] = useState<boolean | null>(null)
+    useEffect(() => {
+        let live = true
+        supabase.rpc("get_org_context").then(({ data, error }) => {
+            if (!live) return
+            // Can't tell: treat as HIPAA, so nothing that is off there shows.
+            setHipaa(error ? true : data?.hipaa === true)
+        })
+        return () => { live = false }
+    }, [])
+    return hipaa
 }
