@@ -33,6 +33,7 @@ export function VaultStatus<T>({ state, onRetry }: { state: VaultState<T>; onRet
     if (state === "hidden") return <p className="text-sm text-[var(--color-text-secondary)]">{c.vaultHidden}</p>
     if (state.ok) return null
     const text = state.error === "not_configured" ? c.vaultNotConfigured
+        : state.error === "hidden" ? c.vaultHidden
         : state.error === "forbidden" || state.error === "signed_out" ? c.vaultForbidden
         : state.error === "not_found" ? c.vaultNotFound
         : c.vaultFailed

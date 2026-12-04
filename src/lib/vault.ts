@@ -65,7 +65,7 @@ export interface VaultScorecard {
 
 export type VaultResult<T> =
     | { ok: true; data: T }
-    | { ok: false; error: "not_configured" | "signed_out" | "forbidden" | "not_found" | "failed" }
+    | { ok: false; error: "not_configured" | "signed_out" | "forbidden" | "hidden" | "not_found" | "failed" }
 
 async function vaultGet<T>(path: string): Promise<VaultResult<T>> {
     if (typeof window === "undefined") {
@@ -84,7 +84,12 @@ async function vaultGet<T>(path: string): Promise<VaultResult<T>> {
             credentials: "omit",
             referrerPolicy: "no-referrer",
         })
-        if (res.status === 401 || res.status === 403) return { ok: false, error: "forbidden" }
+        if (res.status === 401 || res.status === 403) {
+            // The vault's own visibility check (transcript_hidden) says the
+            // same as the page's: this workspace hides transcripts.
+            const body = await res.json().catch(() => null) as { error?: string } | null
+            return { ok: false, error: body?.error === "transcript_hidden" ? "hidden" : "forbidden" }
+        }
         if (res.status === 404) return { ok: false, error: "not_found" }
         if (!res.ok) return { ok: false, error: "failed" }
         return { ok: true, data: await res.json() as T }
