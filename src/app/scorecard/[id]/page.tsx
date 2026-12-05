@@ -11,6 +11,12 @@ import { ScoreBadge, GradePill, VerdictPill } from "@/components/ScoreRing"
 import { AskPanel } from "@/components/AskPanel"
 import { useLocale, useT } from "@/i18n/LocaleProvider"
 import { firstTurnRef } from "@/lib/weekPlan"
+import {
+    isVaultScorecard, fetchVaultConversation, fetchVaultScorecard, vaultTranscriptText,
+    type VaultConversation, type VaultResult, type VaultScorecard,
+} from "@/lib/vault"
+import { PhiBox, VaultClaims, VaultOverview, VaultStatus, type VaultState } from "@/components/vaultCall"
+import { hipaaCopy } from "@/lib/hipaaCopy"
 
 /// D-929: Home links here with `?at=68-74` (the turn refs the scorer writes)
 /// or `?at=end`, to open the call at the moment it talks about.
@@ -26,7 +32,8 @@ function parseFocus(at: string | null): Focus | null {
 
 export default function ScorecardPage() {
     const { id } = useParams<{ id: string }>()
-    const { t, intl } = useLocale()
+    const { t, intl, locale } = useLocale()
+    const hc = hipaaCopy(locale)
     const [card, setCard]             = useState<Scorecard | null>(null)
     const [objections, setObjections] = useState<ScorecardObjection[]>([])
     const [claims, setClaims]         = useState<ScorecardClaim[]>([])
@@ -44,6 +51,17 @@ export default function ScorecardPage() {
     const [focus, setFocus]           = useState<Focus | null>(null)
     const [focusFallback, setFocusFallback] = useState(false)
     const [audio, setAudio]           = useState<AudioChannels | null>(null)
+    // HIPAA vault (D-1141). For a vault call, Supabase has only the numbers;
+    // the browser reads the rest from the vault with the viewer's own JWT.
+    const [vaultMode, setVaultMode]   = useState(false)
+    const [vaultScore, setVaultScore] = useState<VaultState<VaultScorecard | null>>("idle")
+    const [vaultConv, setVaultConv]   = useState<VaultState<VaultConversation>>("idle")
+    // Set in load(), read by the loaders below before React state catches up.
+    const vaultRef = useRef<{
+        sessionId: string | null
+        contentAllowed: boolean
+        conv: Promise<VaultResult<VaultConversation>> | null
+    }>({ sessionId: null, contentAllowed: false, conv: null })
 
     // Matches `set_scorecard_excluded` exactly — a broader gate here would just
     // surface the server's raw not_authorized. A rep cannot exclude their own
@@ -94,6 +112,23 @@ export default function ScorecardPage() {
             const { data: ctx } = await supabase.rpc("get_org_context")
             setRole((ctx?.member_role as string | null) ?? null)
 
+            if (sc && sc.session_id && isVaultScorecard(sc as Scorecard)) {
+                // Same rule as get_scorecard_transcript: the rep reads their
+                // own call; anyone else only in a full-transcripts workspace.
+                // The summary and Deep Dive follow the transcript.
+                let contentAllowed = sc.user_id === user.id
+                if (!contentAllowed) {
+                    const { data: o } = await supabase.from("organizations")
+                        .select("visibility").eq("id", sc.org_id).maybeSingle()
+                    contentAllowed = o?.visibility === "full_transcripts"
+                }
+                vaultRef.current = { sessionId: sc.session_id, contentAllowed, conv: null }
+                setVaultMode(true)
+                loadVaultScore()
+                if (contentAllowed) loadVaultConv()
+                else setVaultConv("hidden")
+            }
+
             const [objRes, claimRes] = await Promise.all([
                 supabase.from("scorecard_objections").select("*").eq("scorecard_id", id).order("transcript_ts"),
                 supabase.from("scorecard_claims").select("*").eq("scorecard_id", id).order("transcript_ts"),
@@ -124,11 +159,47 @@ export default function ScorecardPage() {
         }
     }
 
+    async function loadVaultScore() {
+        const sid = vaultRef.current.sessionId
+        if (!sid) return
+        setVaultScore("loading")
+        setVaultScore(await fetchVaultScorecard(sid))
+    }
+
+    /// One vault read for the transcript, summary and Deep Dive together.
+    function vaultConversation(): Promise<VaultResult<VaultConversation>> {
+        const v = vaultRef.current
+        if (!v.conv) {
+            setVaultConv("loading")
+            v.conv = fetchVaultConversation(v.sessionId!).then(r => { setVaultConv(r); return r })
+        }
+        return v.conv
+    }
+
+    function loadVaultConv() { void vaultConversation() }
+
+    async function retryVaultConv() {
+        vaultRef.current.conv = null
+        setTranscriptState("loading")
+        setTranscript(null)
+        const text = await transcriptFromVault()
+        setTranscript(text)
+        setTranscriptState("loaded")
+    }
+
+    async function transcriptFromVault(): Promise<string | null> {
+        if (!vaultRef.current.contentAllowed) return null
+        const r = await vaultConversation()
+        return r.ok ? vaultTranscriptText(r.data.transcript) : null
+    }
+
     async function loadTranscript(f: Focus | null = null) {
         if (transcriptState !== "idle") return
         setTranscriptState("loading")
-        const { data } = await supabase.rpc("get_scorecard_transcript", { p_scorecard_id: id })
-        const text = typeof data === "string" ? data : null
+        const text = vaultRef.current.sessionId
+            ? await transcriptFromVault()
+            : await supabase.rpc("get_scorecard_transcript", { p_scorecard_id: id })
+                .then(({ data }) => typeof data === "string" ? data : null)
         setTranscript(text)
         setTranscriptState("loaded")
         // No transcript for this manager (visibility tier): the summary is the
@@ -165,10 +236,11 @@ export default function ScorecardPage() {
     if (loading) return <div className="text-[var(--color-text-secondary)] text-sm">{t.common.loading}</div>
     if (!card)   return <div className="text-red-600 text-sm">{t.scorecard.notFound}</div>
 
+    const vaultClaimCount = typeof vaultScore === "object" && vaultScore.ok ? (vaultScore.data?.claims?.length ?? 0) : 0
     const tabs = [
         { key: "overview",   label: t.scorecard.tabOverview               },
         { key: "objections", label: t.scorecard.tabObjections(objections.length) },
-        { key: "claims",     label: t.scorecard.tabClaims(claims.length)  },
+        { key: "claims",     label: t.scorecard.tabClaims(vaultMode ? vaultClaimCount : claims.length) },
         { key: "transcript", label: t.scorecard.tabTranscript             },
         { key: "coach",      label: t.scorecard.tabCoach                  },
     ] as const
@@ -314,7 +386,12 @@ export default function ScorecardPage() {
             </div>
 
             {/* Tab content */}
-            {activeTab === "overview" && (
+            {activeTab === "overview" && vaultMode && (
+                <VaultOverview score={vaultScore} conv={vaultConv}
+                    onRetryScore={loadVaultScore} onRetryConv={retryVaultConv} />
+            )}
+
+            {activeTab === "overview" && !vaultMode && (
                 <div className="space-y-6">
                     {focusFallback && (
                         <p className="text-xs text-[var(--color-text-secondary)] bg-[var(--color-hover)] border border-[var(--color-border)] rounded-lg px-3 py-2">{t.scorecard.momentNoTranscript}</p>
@@ -409,7 +486,9 @@ export default function ScorecardPage() {
                 </div>
             )}
 
-            {activeTab === "claims" && (
+            {activeTab === "claims" && vaultMode && <VaultClaims score={vaultScore} onRetry={loadVaultScore} />}
+
+            {activeTab === "claims" && !vaultMode && (
                 <div className="space-y-2">
                     {claims.length === 0 && <p className="text-sm text-[var(--color-text-secondary)]">{t.scorecard.noClaims}</p>}
                     {claims.map(c => (
@@ -424,7 +503,17 @@ export default function ScorecardPage() {
                 </div>
             )}
 
-            {activeTab === "transcript" && (
+            {activeTab === "transcript" && vaultMode && (
+                <div className="space-y-6">
+                    {/* No Ask panel here: it goes through claude-proxy, which
+                        has no BAA and refuses HIPAA orgs (D-1141). */}
+                    {vaultConv === "hidden" || (typeof vaultConv === "object" && !vaultConv.ok)
+                        ? <VaultStatus state={vaultConv} onRetry={retryVaultConv} />
+                        : <PhiBox><TranscriptView state={transcriptState} transcript={transcript} focus={focus} /></PhiBox>}
+                </div>
+            )}
+
+            {activeTab === "transcript" && !vaultMode && (
                 <div className="space-y-6">
                     {transcriptState === "loaded" && transcript && (
                         <AskPanel
@@ -438,7 +527,13 @@ export default function ScorecardPage() {
                 </div>
             )}
 
-            {activeTab === "coach" && (
+            {/* A coaching note is free text about the call, saved in Supabase
+                and emailed to the rep: off for vault calls (D-1141). */}
+            {activeTab === "coach" && vaultMode && (
+                <p className="text-sm text-[var(--color-text-secondary)]">{hc.coachOff}</p>
+            )}
+
+            {activeTab === "coach" && !vaultMode && (
                 <div className="space-y-4">
                     <p className="text-sm text-[var(--color-text-secondary)]">{t.scorecard.coachNote}</p>
                     <textarea

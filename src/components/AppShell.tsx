@@ -10,7 +10,7 @@ import { useLocale, useT } from "@/i18n/LocaleProvider"
 import { demoBookingUrl } from "@/lib/demoBooking"
 import { LocaleSwitcher } from "@/components/LocaleSwitcher"
 import { teamTemplatesDict } from "@/i18n/teamTemplates"
-import { initTeamsAnalytics, identifyTeamsUser, groupOrg, resetTeamsAnalytics, hjStateChange } from "@/lib/teamsAnalytics"
+import { initTeamsAnalytics, identifyTeamsUser, groupOrg, resetTeamsAnalytics, hjStateChange, enterPhiSafeMode, allowRecordings } from "@/lib/teamsAnalytics"
 
 /// Client-side chrome — the Boardroom sidebar. Split out of the root layout so
 /// layout.tsx can stay a server component and export metadata.
@@ -98,6 +98,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     /// never invents an alarm.
     const [needsSetup, setNeedsSetup] = useState(false)
     const [needsTeam, setNeedsTeam]   = useState(false)
+    /// HIPAA mode (D-1141): Team DNA and Templates leave the nav, and the page
+    /// runs with no PostHog or Hotjar.
+    const [hipaa, setHipaa] = useState(false)
     const isPublic = pathname === "/login" || pathname.startsWith("/accept-invite")
         || pathname.startsWith("/start") || pathname.startsWith("/reset-password")
         || pathname.startsWith("/connected")
@@ -143,6 +146,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             if (data.user) identifyTeamsUser(data.user.id, data.user.email)
             setSignedIn(!!data.user)
             if (!data.user) {
+                // Nobody signed in, so no workspace and no call content:
+                // recordings are fine (the /start wizard depends on them).
+                allowRecordings()
                 // Signed out. The page itself routes to /login; unblock the
                 // render so it can, instead of holding a spinner forever.
                 setHasWorkspace(true)
@@ -164,8 +170,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             if (error) {
                 // A transient RPC failure must not lock a paying customer out
                 // behind the billing gate — fail open; RLS still protects data.
+                // Recordings stay OFF though (D-1141): without the answer we
+                // can't rule out HIPAA mode.
                 setEntitled(true)
                 return
+            }
+            if (data?.hipaa === true) {
+                enterPhiSafeMode()
+                setHipaa(true)
+            } else {
+                allowRecordings()
             }
             if (!data?.org_id) {
                 // No context: either no workspace (handled via hasWorkspace) or
@@ -232,13 +246,21 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     // Playbook because both decide what reps get; it used to sit after Practice.
     const nav: NavItem[] = [
         { href: "/",          label: t.nav.home,     icon: ICONS.home,     match: p => p === "/" },
-        { href: "/dna" as Route, label: t.nav.teamDna, icon: ICONS.dna, match: p => p.startsWith("/dna"), group: "setup" },
+        // HIPAA v1 is core only (D-1141): Team DNA reads call transcripts,
+        // which a HIPAA workspace keeps in the vault, so it is off.
+        ...(hipaa ? [] : [
+            { href: "/dna" as Route, label: t.nav.teamDna, icon: ICONS.dna, match: (p: string) => p.startsWith("/dna"), group: "setup" as const },
+        ]),
         { href: "/playbook",  label: t.nav.playbook, icon: ICONS.playbook, match: p => p.startsWith("/playbook"),
           attention: needsSetup, group: "setup" },
         // Team wording templates (D-770): how the team's CRM note, task and
         // follow-up email look. Managers set these too, so it is not inside
         // Settings, which they don't see.
-        { href: "/templates" as Route, label: teamTemplatesDict[locale].nav, icon: ICONS.templates, match: (p: string) => p.startsWith("/templates"), group: "setup" },
+        // Off in HIPAA mode: the CRM note, follow-up email and Slack recap
+        // they shape are all off there (D-1141).
+        ...(hipaa ? [] : [
+            { href: "/templates" as Route, label: teamTemplatesDict[locale].nav, icon: ICONS.templates, match: (p: string) => p.startsWith("/templates"), group: "setup" as const },
+        ]),
         // Practice is its own page (D-192): Review is about calls that already
         // happened, practice is about the next one.
         { href: "/practice",  label: t.nav.practice, icon: ICONS.practice, match: p => p.startsWith("/practice"), group: "setup" },

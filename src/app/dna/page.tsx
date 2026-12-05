@@ -3,10 +3,11 @@
 import { useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
-import { useOrg, OrgBanners } from "@/lib/useOrg"
+import { useOrg, OrgBanners, HipaaNote } from "@/lib/useOrg"
 import { PageSkeleton } from "@/components/homeStates"
 import { TeamDNATab } from "@/components/orgTabs"
-import { useT } from "@/i18n/LocaleProvider"
+import { useLocale, useT } from "@/i18n/LocaleProvider"
+import { hipaaCopy } from "@/lib/hipaaCopy"
 
 /// Team DNA as its own page (D-615). It used to be the featured fourth tab
 /// inside Playbook, but generating a playbook from your best rep is the
@@ -16,7 +17,8 @@ import { useT } from "@/i18n/LocaleProvider"
 export default function DnaPage() {
     const router = useRouter()
     const t = useT()
-    const { org, orgId, loading, reload } = useOrg()
+    const { locale } = useLocale()
+    const { org, orgId, loading, reload, hipaa } = useOrg()
 
     useEffect(() => {
         supabase.auth.getUser().then(({ data }) => { if (!data.user) router.replace("/login") })
@@ -40,7 +42,10 @@ export default function DnaPage() {
 
             <OrgBanners org={org} />
 
-            <TeamDNATab orgId={orgId} org={org} onApplied={reload} />
+            {/* Off in HIPAA mode (D-1141): Team DNA reads call transcripts. */}
+            {hipaa
+                ? <HipaaNote body={hipaaCopy(locale).dnaOff} />
+                : <TeamDNATab orgId={orgId} org={org} onApplied={reload} />}
         </div>
     )
 }

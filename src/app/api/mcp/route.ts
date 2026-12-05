@@ -1,6 +1,6 @@
 import { createMcpHandler, withMcpAuth } from "mcp-handler"
 import { registerTalkPilotTools } from "@/lib/mcp/tools"
-import { verifyToken } from "@/lib/mcp/auth"
+import { verifyToken, hipaaRefusalResponse } from "@/lib/mcp/auth"
 
 /// TalkPilot MCP server (D-538): the connector people add to Claude or
 /// ChatGPT. URL: https://teams.talkpilot.co/api/mcp. OAuth via Supabase Auth's
@@ -42,4 +42,11 @@ const authed = withMcpAuth(handler, verifyToken, {
     resourceMetadataPath: "/.well-known/oauth-protected-resource/api/mcp",
 })
 
-export { authed as GET, authed as POST, authed as DELETE }
+/// HIPAA orgs (D-1141) get a readable 403 before mcp-handler sees the request.
+async function entry(req: Request): Promise<Response> {
+    const refusal = await hipaaRefusalResponse(req)
+    if (refusal) return refusal
+    return authed(req)
+}
+
+export { entry as GET, entry as POST, entry as DELETE }

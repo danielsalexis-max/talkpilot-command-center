@@ -3,7 +3,8 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
-import { useOrg, OrgBanners } from "@/lib/useOrg"
+import { useOrg, OrgBanners, HipaaNote } from "@/lib/useOrg"
+import { hipaaCopy } from "@/lib/hipaaCopy"
 import { PageSkeleton } from "@/components/homeStates"
 import { useLocale } from "@/i18n/LocaleProvider"
 import { teamTemplatesDict, type TeamTemplatesDict } from "@/i18n/teamTemplates"
@@ -31,7 +32,7 @@ function TemplatesPageInner() {
     const router = useRouter()
     const { locale } = useLocale()
     const s = teamTemplatesDict[locale]
-    const { org, orgId, loading } = useOrg()
+    const { org, orgId, loading, hipaa } = useOrg()
     const [saved, setSaved] = useState<Partial<Record<Key, string>> | null>(null)
     const [loadError, setLoadError] = useState(false)
     const [canEdit, setCanEdit] = useState(false)
@@ -68,6 +69,16 @@ function TemplatesPageInner() {
 
     if (loading || (orgId && saved === null)) return <PageSkeleton rows={3} />
     if (!orgId || !org) return null
+
+    // Off in HIPAA mode (D-1141): the CRM note, follow-up email and Slack
+    // recap these shape are all off there. Reached only by an old link; the
+    // nav hides the page.
+    if (hipaa) return (
+        <div className="space-y-6 max-w-3xl">
+            <h1 className="text-2xl font-bold text-[var(--color-text)]">{s.title}</h1>
+            <HipaaNote body={hipaaCopy(locale).templatesOff} />
+        </div>
+    )
 
     return (
         <div className="space-y-6 max-w-3xl">

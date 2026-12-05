@@ -11,6 +11,9 @@ import { useLocale, useT } from "@/i18n/LocaleProvider"
 import { aiSetupCopy } from "@/lib/aiSetup"
 import { ToolIcon } from "@/components/toolIcons"
 import { AIConnectorCard } from "@/components/aiConnector"
+import { PhoneSystemCard } from "@/components/phoneSystemCard"
+import { HipaaNote } from "@/lib/useOrg"
+import { hipaaCopy } from "@/lib/hipaaCopy"
 
 type OrgLite = { id: string; settings?: Record<string, unknown> | null }
 
@@ -26,7 +29,7 @@ const PROVIDERS: { key: string; name: string; icon: string }[] = [
 
 const CARD = "bg-[var(--color-surface)] rounded-xl border border-[var(--color-border)] p-5 sm:p-6 shadow-sm"
 
-export function IntegrationsTab({ org, onSaved }: { org: OrgLite; onSaved: () => void }) {
+export function IntegrationsTab({ org, onSaved, hipaa = false }: { org: OrgLite; onSaved: () => void; hipaa?: boolean }) {
     const t = useT()
     const { locale } = useLocale()
     const c = aiSetupCopy(locale)
@@ -37,6 +40,7 @@ export function IntegrationsTab({ org, onSaved }: { org: OrgLite; onSaved: () =>
     const [msg, setMsg] = useState<{ text: string; err: boolean } | null>(null)
 
     useEffect(() => {
+        if (hipaa) return
         // Per-provider connection counts via get_org_integrations_summary: the
         // token table has no client SELECT policy, so counts are all we show.
         supabase.rpc("get_org_integrations_summary").then(({ data }) => {
@@ -44,7 +48,7 @@ export function IntegrationsTab({ org, onSaved }: { org: OrgLite; onSaved: () =>
             for (const r of (Array.isArray(data) ? data : []) as { provider: string; connected_users: number }[]) m[r.provider] = r.connected_users
             setCounts(m)
         })
-    }, [])
+    }, [hipaa])
 
     async function saveAutoLog() {
         setSaving(true); setMsg(null)
@@ -74,9 +78,16 @@ export function IntegrationsTab({ org, onSaved }: { org: OrgLite; onSaved: () =>
                 <p className="text-sm text-[var(--color-text-secondary)] mt-0.5">{c.tabSub}</p>
             </div>
 
-            <AIConnectorCard orgId={org.id} />
+            {/* HIPAA mode (D-1141): the CRM, calendar, email and Slack
+                connections and the Claude/ChatGPT connector are off. The phone
+                system stays: its webhook points at the vault. */}
+            {hipaa && <HipaaNote body={hipaaCopy(locale).integrationsOff} />}
 
-            <section aria-labelledby="crm-tools" className={CARD + " space-y-4"}>
+            <PhoneSystemCard orgId={org.id} hipaa={hipaa} />
+
+            {!hipaa && <AIConnectorCard orgId={org.id} />}
+
+            {!hipaa && <section aria-labelledby="crm-tools" className={CARD + " space-y-4"}>
                 <div>
                     <h3 id="crm-tools" className="font-display text-[15px] font-bold text-[var(--color-text)]">{c.crmTitle}</h3>
                     <p className="text-[13px] text-[var(--color-text-secondary)] mt-0.5 leading-relaxed max-w-3xl">{c.crmSub}</p>
@@ -112,7 +123,7 @@ export function IntegrationsTab({ org, onSaved }: { org: OrgLite; onSaved: () =>
                         {msg && <span className={`text-xs ${msg.err ? "text-red-600" : "text-emerald-600"}`}>{msg.text}</span>}
                     </div>
                 </div>
-            </section>
+            </section>}
         </div>
     )
 }
