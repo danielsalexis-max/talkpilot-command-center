@@ -12,6 +12,7 @@ import { ApiWebhooksTab } from "@/components/apiWebhooksTab"
 import { apiWebhooksCopy } from "@/lib/apiWebhooksCopy"
 import { aiSetupCopy } from "@/lib/aiSetup"
 import { hipaaCopy } from "@/lib/hipaaCopy"
+import { HipaaRequestCard } from "@/components/hipaaRequestCard"
 import { PageSkeleton } from "@/components/homeStates"
 import { getSkinPref, setSkinPref, type SkinPref } from "@/lib/skin"
 import { useLocale, useT } from "@/i18n/LocaleProvider"
@@ -129,6 +130,8 @@ function SettingsPageInner() {
             {tab === "org" && (
                 <SettingsTab org={org} onSaved={reload} extra={<AppearanceCard />} />
             )}
+            {/* HIPAA mode is a request, not a toggle (D-1141). */}
+            {tab === "org" && !hipaa && <HipaaRequestCard orgId={orgId} />}
             {tab === "integrations" && <IntegrationsTab org={org} onSaved={reload} hipaa={hipaa} />}
             {/* The API is off for HIPAA orgs (api_enabled() says no, D-1141). */}
             {tab === "api" && hipaa && <HipaaNote body={hipaaCopy(locale).apiOff} />}

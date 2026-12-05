@@ -8,6 +8,18 @@ import type { Locale } from "@/i18n"
 
 const COPY = {
     en: {
+        // ── Request HIPAA mode (Settings › Organization) ──
+        reqTitle: "HIPAA mode",
+        reqBody: "For teams that talk about patients' health. Call details are kept in separate HIPAA storage, and we sign a BAA (Business Associate Agreement) with you. It's a paid add-on.",
+        reqOff: "In HIPAA mode some things are off: Team DNA, CRM and Slack connections, the Claude and ChatGPT connector, the API and message templates.",
+        reqNoteLabel: "Anything we should know? (optional)",
+        reqNotePlaceholder: "For example: how many people, and which phone system you use",
+        reqButton: "Request HIPAA mode",
+        reqSending: "Sending…",
+        reqSent: (date: string) => `Requested on ${date}. We'll email you the BAA and the price. HIPAA mode turns on after the BAA is signed.`,
+        reqNotAdmin: "Only an Admin can request HIPAA mode.",
+        reqError: "That didn't send. Try again, or email alexis@talkpilot.co.",
+
         // ── HIPAA note ──
         noteTitle: "HIPAA mode is on",
         noteBody: "Call transcripts, summaries, Deep Dive and score details for this workspace are kept in TalkPilot's HIPAA storage, not here. They open in your browser only. Team DNA, CRM and Slack connections, the Claude and ChatGPT connector, the API and message templates are off.",
@@ -70,6 +82,18 @@ const COPY = {
         noMembers: "No one on the team yet.",
     },
     es: {
+        // ── Solicitar modo HIPAA (Ajustes › Organización) ──
+        reqTitle: "Modo HIPAA",
+        reqBody: "Para equipos que hablan de la salud de sus pacientes. Los detalles de las llamadas se guardan en un almacenamiento HIPAA aparte y firmamos contigo un BAA (acuerdo de socio comercial). Es un complemento de pago.",
+        reqOff: "En modo HIPAA algunas cosas están apagadas: Team DNA, las conexiones con CRM y Slack, el conector de Claude y ChatGPT, la API y las plantillas de mensajes.",
+        reqNoteLabel: "¿Algo que debamos saber? (opcional)",
+        reqNotePlaceholder: "Por ejemplo: cuántas personas son y qué sistema telefónico usan",
+        reqButton: "Solicitar modo HIPAA",
+        reqSending: "Enviando…",
+        reqSent: (date: string) => `Lo solicitaste el ${date}. Te enviaremos por correo el BAA y el precio. El modo HIPAA se activa cuando el BAA esté firmado.`,
+        reqNotAdmin: "Solo un Admin puede solicitar el modo HIPAA.",
+        reqError: "No se envió. Vuelve a intentarlo o escribe a alexis@talkpilot.co.",
+
         noteTitle: "El modo HIPAA está activado",
         noteBody: "Las transcripciones, los resúmenes, el Deep Dive y los detalles de la puntuación de este espacio se guardan en el almacenamiento HIPAA de TalkPilot, no aquí. Solo se abren en tu navegador. Team DNA, las conexiones con CRM y Slack, el conector de Claude y ChatGPT, la API y las plantillas de mensajes están apagados.",
         dnaOff: "Team DNA está apagado en modo HIPAA, porque lee las transcripciones de las llamadas.",
