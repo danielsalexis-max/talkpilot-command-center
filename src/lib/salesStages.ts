@@ -42,7 +42,7 @@ const COPY = {
     en: {
         all: "All",
         unassigned: "No stage",
-        stripTitle: "Your sales stages",
+        stripTitle: "Your stages",
         stripSub: "Turn on the stages your team uses. Each stage gets its playbook, its tone and its objections.",
         stageOn: "Used by your team",
         stageOff: "Not used",
@@ -72,7 +72,7 @@ const COPY = {
         unassignedNote: (n: number) => n === 1
             ? "1 playbook has no stage yet. Pick one in its editor."
             : `${n} playbooks have no stage yet. Pick one in each editor.`,
-        stageField: "Sales stage",
+        stageField: "Stage",
         noStage: "No stage",
         offStageOption: (label: string) => `${label} (off)`,
         saveError: "Could not save. Try again.",
@@ -81,7 +81,7 @@ const COPY = {
     es: {
         all: "Todos",
         unassigned: "Sin etapa",
-        stripTitle: "Tus etapas de venta",
+        stripTitle: "Tus etapas",
         stripSub: "Activa las etapas que usa tu equipo. Cada etapa tiene su playbook, su tono y sus objeciones.",
         stageOn: "Tu equipo la usa",
         stageOff: "No se usa",
@@ -111,7 +111,7 @@ const COPY = {
         unassignedNote: (n: number) => n === 1
             ? "1 playbook todavía no tiene etapa. Elígela en su editor."
             : `${n} playbooks todavía no tienen etapa. Elígela en cada editor.`,
-        stageField: "Etapa de venta",
+        stageField: "Etapa",
         noStage: "Sin etapa",
         offStageOption: (label: string) => `${label} (desactivada)`,
         saveError: "No se pudo guardar. Intenta de nuevo.",

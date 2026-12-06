@@ -7,7 +7,8 @@ import type { Locale } from "@/i18n"
 import { SALES_STAGES, isSalesStage, stageLabel, type SalesStage } from "@/lib/salesStages"
 import { StageObjections } from "@/components/salesStageStrip"
 
-/// The Playbook page, organized as the team's sales process (D-736).
+/// The Playbook page, organized as the team's process (D-736; "process", not
+/// "sales process", since D-1165).
 ///
 /// The page used to open on tools (import, new, "what changed", presets) with
 /// the playbooks underneath and the nine stages as a strip of grey chips in
@@ -32,7 +33,7 @@ export interface PbLite {
     success_criteria?: string | null
 }
 
-export interface StageRow { stage: string; enabled: boolean; tone: string | null }
+export interface StageRow { stage: string; enabled: boolean; tone: string | null; success_criteria?: string | null }
 
 /// Where the Playbook page is: the overview (null), one stage, or one of the
 /// shared views. The page turns this into the URL.
@@ -48,7 +49,7 @@ type ToneKey = "curious" | "direct" | "warm" | "formal"
 
 const COPY = {
     en: {
-        processTitle: "Your sales process",
+        processTitle: "Your process",
         processSub: (on: number) => `${on} of 9 stages on · open one to set it up`,
         processHint: "Turn on the stages your team uses. The coach only uses stages that are on.",
         off: "Off",
@@ -82,7 +83,7 @@ const COPY = {
         noStage: "No stage",
         moreActions: "More actions",
         confirmDelete: (name: string) => `Delete "${name}"? This can't be undone.`,
-        back: "← Your sales process",
+        back: "← Your process",
         stageActive: "Your team uses this stage",
         stageOffNote: "This stage is off. Turn it on so the coach uses it on calls.",
         callTitle: "How the call goes",
@@ -95,7 +96,13 @@ const COPY = {
         useExisting: "Or use a playbook you already have",
         useExistingPick: "Pick one",
         editSteps: "Edit steps",
-        successTitle: "What success looks like",
+        successTitle: "What success looks like on this playbook",
+        stageSuccessTitle: "What success looks like at this stage",
+        stageSuccessSub: "What a good call at this stage achieves. The overall score of these calls is graded against it. A playbook can have its own, and that one is used on its calls.",
+        stageSuccessPlaceholder: "Example: the customer agrees to a second meeting and we know who decides.",
+        stageSuccessEmpty: "Not set yet, so calls at this stage are graded on general call quality.",
+        saveSuccess: "Save",
+        successSaved: "Saved. Applies to calls that end from now on.",
         editorNew: "New playbook",
         editorEdit: "Edit playbook",
         aiTitle: "Write it with AI",
@@ -111,8 +118,8 @@ const COPY = {
         stepsTitle: "Steps",
         stepsSub: "What the rep does on the call, in order. A name and a short description are enough.",
         moreDetail: "More detail (optional)",
-        frameDescribe: (stage: string | null) => `${stage ? `This is a sales playbook for the "${stage}" stage of our sales process. ` : "This is a sales playbook for one kind of sales call. "}Here is what our team does and wants from these calls:`,
-        frameCall: (stage: string | null) => `Below is the transcript of a real ${stage ? `"${stage}" ` : ""}sales call that went well. Write the steps any rep should follow on calls like this one, based on what worked in it. Write them as instructions for a rep, not as a summary of this call.\n\nTranscript:`,
+        frameDescribe: (stage: string | null) => `${stage ? `This is a playbook for the "${stage}" stage of our process. ` : "This is a playbook for one kind of call. "}Here is what our team does and wants from these calls:`,
+        frameCall: (stage: string | null) => `Below is the transcript of a real ${stage ? `"${stage}" ` : ""}call that went well. Write the steps any rep should follow on calls like this one, based on what worked in it. Write them as instructions for a rep, not as a summary of this call.\n\nTranscript:`,
         moreHere: (n: number) => `${n - 1} more playbook${n - 1 === 1 ? "" : "s"} in this stage`,
         toneTitle: "Tone",
         toneSub: "How the coach wants the rep to sound in this stage.",
@@ -163,7 +170,7 @@ const COPY = {
         } as Record<SalesStage, string>,
     },
     es: {
-        processTitle: "Tu proceso de venta",
+        processTitle: "Tu proceso",
         processSub: (on: number) => `${on} de 9 etapas activas · abre una para configurarla`,
         processHint: "Activa las etapas que usa tu equipo. El coach solo usa las etapas activas.",
         off: "Apagada",
@@ -197,7 +204,7 @@ const COPY = {
         noStage: "Sin etapa",
         moreActions: "Más acciones",
         confirmDelete: (name: string) => `¿Eliminar "${name}"? No se puede deshacer.`,
-        back: "← Tu proceso de venta",
+        back: "← Tu proceso",
         stageActive: "Tu equipo usa esta etapa",
         stageOffNote: "Esta etapa está apagada. Actívala para que el coach la use en las llamadas.",
         callTitle: "Cómo va la llamada",
@@ -210,7 +217,13 @@ const COPY = {
         useExisting: "O usa un playbook que ya tienes",
         useExistingPick: "Elige uno",
         editSteps: "Editar pasos",
-        successTitle: "Cómo se ve el éxito",
+        successTitle: "Cómo se ve el éxito en este playbook",
+        stageSuccessTitle: "Cómo se ve el éxito en esta etapa",
+        stageSuccessSub: "Lo que logra una buena llamada en esta etapa. El puntaje general de estas llamadas se califica contra esto. Un playbook puede tener el suyo, y ese se usa en sus llamadas.",
+        stageSuccessPlaceholder: "Ejemplo: el cliente acepta una segunda reunión y sabemos quién decide.",
+        stageSuccessEmpty: "Todavía no está definido, así que las llamadas de esta etapa se califican por la calidad general de la llamada.",
+        saveSuccess: "Guardar",
+        successSaved: "Guardado. Aplica a las llamadas que terminen desde ahora.",
         editorNew: "Nuevo playbook",
         editorEdit: "Editar playbook",
         aiTitle: "Escríbelo con IA",
@@ -226,8 +239,8 @@ const COPY = {
         stepsTitle: "Pasos",
         stepsSub: "Lo que hace el rep en la llamada, en orden. Con un nombre y una descripción corta basta.",
         moreDetail: "Más detalle (opcional)",
-        frameDescribe: (stage: string | null) => `${stage ? `Este es un playbook de ventas para la etapa "${stage}" de nuestro proceso de venta. ` : "Este es un playbook de ventas para un tipo de llamada de venta. "}Esto es lo que hace nuestro equipo y lo que quiere lograr en estas llamadas:`,
-        frameCall: (stage: string | null) => `Abajo está la transcripción de una llamada de venta real ${stage ? `de la etapa "${stage}" ` : ""}que salió bien. Escribe los pasos que cualquier rep debería seguir en llamadas como esta, según lo que funcionó. Escríbelos como instrucciones para un rep, no como un resumen de esta llamada.\n\nTranscripción:`,
+        frameDescribe: (stage: string | null) => `${stage ? `Este es un playbook para la etapa "${stage}" de nuestro proceso. ` : "Este es un playbook para un tipo de llamada. "}Esto es lo que hace nuestro equipo y lo que quiere lograr en estas llamadas:`,
+        frameCall: (stage: string | null) => `Abajo está la transcripción de una llamada real ${stage ? `de la etapa "${stage}" ` : ""}que salió bien. Escribe los pasos que cualquier rep debería seguir en llamadas como esta, según lo que funcionó. Escríbelos como instrucciones para un rep, no como un resumen de esta llamada.\n\nTranscripción:`,
         moreHere: (n: number) => n - 1 === 1 ? "1 playbook más en esta etapa" : `${n - 1} playbooks más en esta etapa`,
         toneTitle: "Tono",
         toneSub: "Cómo quiere el coach que suene el rep en esta etapa.",
@@ -609,29 +622,40 @@ export function StageDetail({
     const main = here[0] ?? null
     const others = playbooks.filter(p => p.status !== "archived" && p.sales_stage !== stage)
     const [tone, setTone] = useState(row?.tone ?? "")
+    const [success, setSuccess] = useState(row?.success_criteria ?? "")
+    const [successMsg, setSuccessMsg] = useState<{ text: string; err: boolean } | null>(null)
     const [busy, setBusy] = useState(false)
     const [msg, setMsg] = useState<{ text: string; err: boolean } | null>(null)
     const label = stageLabel(stage, locale) ?? stage
     const n = SALES_STAGES.indexOf(stage) + 1
 
     useEffect(() => { setTone(row?.tone ?? "") }, [row?.tone])
+    useEffect(() => { setSuccess(row?.success_criteria ?? "") }, [row?.success_criteria])
 
-    async function upsert(patch: { enabled?: boolean; tone?: string }) {
+    async function upsert(patch: { enabled?: boolean; tone?: string; success_criteria?: string }) {
         setBusy(true); setMsg(null)
         const { error } = await supabase.from("org_sales_stages").upsert({
             org_id: orgId, stage,
             enabled: patch.enabled ?? on,
             tone: (patch.tone ?? tone).trim() || null,
+            // D-1165: only sent when saved from its own card, so turning the
+            // stage on or off never saves a half-typed text.
+            ...(patch.success_criteria !== undefined ? { success_criteria: patch.success_criteria.trim().slice(0, 2000) || null } : {}),
             updated_at: new Date().toISOString(),
         }, { onConflict: "org_id,stage" })
         setBusy(false)
-        if (error) { setMsg({ text: c.saveError, err: true }); return false }
+        if (error) {
+            if (patch.success_criteria !== undefined) setSuccessMsg({ text: c.saveError, err: true })
+            else setMsg({ text: c.saveError, err: true })
+            return false
+        }
         await reloadStages()
         return true
     }
 
     const steps = main?.stages ?? []
     const savedTone = (row?.tone ?? "").trim()
+    const savedSuccess = (row?.success_criteria ?? "").trim()
 
     return (
         <div className="space-y-6">
@@ -716,6 +740,24 @@ export function StageDetail({
                                 {c.moreHere(here.length)}: {here.slice(1).map(p => p.name).join(", ")}
                             </p>
                         )}
+                    </section>
+
+                    <section aria-labelledby="st-success" className={`${CARD} p-5 sm:p-6 space-y-3`}>
+                        <div>
+                            <h2 id="st-success" className="text-[17px] font-bold text-[var(--color-text)]">{c.stageSuccessTitle}</h2>
+                            <p className="text-[13px] text-[var(--color-text-secondary)] mt-0.5">{c.stageSuccessSub}</p>
+                        </div>
+                        <textarea id="st-success-text" aria-labelledby="st-success" rows={3} maxLength={2000} value={success}
+                            placeholder={c.stageSuccessPlaceholder}
+                            onChange={e => setSuccess(e.target.value)} className={`${INPUT} resize-none`} />
+                        {!savedSuccess && <p className="text-[13px] text-[var(--color-text-secondary)]">{c.stageSuccessEmpty}</p>}
+                        <div className="flex flex-wrap items-center gap-3">
+                            <button type="button" className={BTN_SOFT} disabled={busy || success.trim() === savedSuccess}
+                                onClick={async () => { setSuccessMsg(null); if (await upsert({ success_criteria: success })) setSuccessMsg({ text: c.successSaved, err: false }) }}>
+                                {c.saveSuccess}
+                            </button>
+                            {successMsg && <span className={`text-xs ${successMsg.err ? "text-red-600" : "text-emerald-600"}`}>{successMsg.text}</span>}
+                        </div>
                     </section>
 
                     <section aria-labelledby="st-tone" className={`${CARD} p-5 sm:p-6 space-y-3`}>

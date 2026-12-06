@@ -11,7 +11,7 @@ export const maxDuration = 60
 const handler = createMcpHandler(
     server => registerTalkPilotTools(server),
     {
-        serverInfo: { name: "TalkPilot", version: "1.7.0" },
+        serverInfo: { name: "TalkPilot", version: "1.8.0" },
         instructions:
             "TalkPilot records and coaches the user's live conversations (sales calls, meetings, interviews). " +
             "Use these tools to read their past conversations (summaries, Deep Dive analysis, transcripts), " +

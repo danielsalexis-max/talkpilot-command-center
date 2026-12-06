@@ -15,7 +15,7 @@ import { stageLabel, stageCopy, type SalesStage } from "@/lib/salesStages"
 
 export type StageFilter = SalesStage | "all" | "none"
 
-export interface StageRow { stage: string; enabled: boolean; tone: string | null }
+export interface StageRow { stage: string; enabled: boolean; tone: string | null; success_criteria?: string | null }
 interface ObjLite  { id: string; objection: string; response_guidance: string | null; approved_responses: { text?: string }[] | null; active: boolean; sales_stages: string[] | null }
 
 const INPUT = "w-full bg-[var(--color-bg)] border border-[var(--color-border)] rounded-lg px-3 py-2 text-sm text-[var(--color-text)] placeholder:text-[var(--color-muted)] focus:outline-none focus:border-[var(--color-accent)] transition-colors"
@@ -28,7 +28,7 @@ export function useEnabledStages(orgId: string) {
     const [rows, setRows] = useState<StageRow[]>([])
     const load = useCallback(async () => {
         const { data } = await supabase.from("org_sales_stages")
-            .select("stage, enabled, tone").eq("org_id", orgId)
+            .select("stage, enabled, tone, success_criteria").eq("org_id", orgId)
         setRows((data ?? []) as StageRow[])
     }, [orgId])
     useEffect(() => { load() }, [load])

@@ -748,8 +748,8 @@ export const en = {
         // D-929: Home answers "what do I do this week?".
         week: {
             title: "What to do this week",
-            basis7: (n: number) => `From ${n} scored sales call${n === 1 ? "" : "s"} in the last 7 days.`,
-            basis30: (n: number) => `No scored sales calls this week, so this uses the last 30 days (${n} call${n === 1 ? "" : "s"}).`,
+            basis7: (n: number) => `From ${n} scored call${n === 1 ? "" : "s"} in the last 7 days.`,
+            basis30: (n: number) => `No scored calls this week, so this uses the last 30 days (${n} call${n === 1 ? "" : "s"}).`,
             breachTitle: (rule: string) => `A rule was broken: ${rule}`,
             reviewCall: "Review the call",
             skillsTitle: "One skill for each rep",
@@ -759,7 +759,7 @@ export const en = {
             openCall: "Open the call",
             assignPractice: "Assign practice",
             noGrowth: "These calls left nothing to work on.",
-            noCallsReps: (names: string) => `No scored sales calls in this period: ${names}`,
+            noCallsReps: (names: string) => `No scored calls in this period: ${names}`,
             objTitle: "Objections your team loses most",
             objSub: "Pushback that got no answer, or an answer off script.",
             objLost: (lost: number, total: number) => total === 1 ? "No good answer the one time it came up" : `No good answer ${lost} of ${total} times`,
@@ -924,7 +924,7 @@ export const en = {
 
     playbookPage: {
         title: "Playbook",
-        sub: "How your team sells, stage by stage. The coach follows this live, and calls are scored against it. A playbook is live as soon as you save it. Archive the ones you don't use.",
+        sub: "How your team runs its calls, stage by stage. The coach follows this live, and calls are scored against it. A playbook is live as soon as you save it. Archive the ones you don't use.",
         back: "← Playbook",
         tabs: { playbooks: "Playbooks", objections: "Objections", knowledge: "Knowledge", dna: "Team DNA" },
     },
@@ -1045,8 +1045,8 @@ export const en = {
             "playbook.deleted": "Playbook deleted",
             "playbook.assigned": "Playbook assigned",
             "playbook.unassigned": "Playbook assignment removed",
-            "playbook.sales_stage_set": "Playbook moved to a sales stage",
-            "sales_stages.updated": "Sales stages changed",
+            "playbook.sales_stage_set": "Playbook moved to a stage",
+            "sales_stages.updated": "Process stages changed",
             "objection.created": "Objection added",
             "objection.updated": "Objection edited",
             "objection.batch_saved": "Objections saved",
@@ -1105,6 +1105,7 @@ export const en = {
         gradedAgainst: "What the overall score was graded against",
         gradedSource: {
             playbook: "This call's playbook",
+            stage: "The stage this call is in",
             workspace: "Your workspace's default",
             default: "TalkPilot's built-in criteria",
         } as Record<string, string>,
@@ -1222,7 +1223,7 @@ export const en = {
             // good call looks like (organizations.settings.scoring).
             scoring: {
                 title: "Scoring",
-                sub: "Choose which calls get a score and what a good call looks like.",
+                sub: "Choose which calls get a score.",
                 whichCalls: "Which calls get a score",
                 scopeSales: "Only sales calls (recommended default)",
                 scopeAll: "All calls",
@@ -1239,9 +1240,8 @@ export const en = {
                 noLivePlaybooks: "No live playbooks yet.",
                 skipNoPlaybook: "Don't score calls with no playbook",
                 skipNoPlaybookHint: "Calls where the rep picked No playbook are left out.",
-                successLabel: "What does a good call look like?",
-                successPlaceholder: "The customer agrees to a demo date and we know who decides.",
-                successHint: "The overall score is graded against this. Each playbook can have its own.",
+                successWhere: "What a good call looks like is set for each stage of your process and each playbook, because different calls have different goals.",
+                successWhereLink: "Set it in Playbook",
                 customEmpty: "Pick at least one kind of call or one playbook.",
                 save: "Save scoring",
                 saved: (include: string) => `Saved. Applies to calls that end from now on. To re-score an old call, open it and press "${include}".`,
@@ -1391,7 +1391,7 @@ export const en = {
             indexPartial: (embedded: number, pending: number, failed: number) => `Indexed ${embedded} of ${pending}; ${failed} failed. Try again in a moment.`,
             indexDone: (n: number) => `Indexed ${n} objection${n === 1 ? "" : "s"} — live matching is on.`,
             importTitle: "Import objections from a document",
-            importSub: "Upload any sales playbook, objection guide, or battle card — PDF, Word, PowerPoint or text. AI will extract every objection and let you pick which ones to import.",
+            importSub: "Upload any playbook, objection guide, or battle card — PDF, Word, PowerPoint or text. AI will extract every objection and let you pick which ones to import.",
             extractFound: (n: number) => `Found ${n} objections — review and import below.`,
             extractNone: "No objections found in document.",
             errorPrefix: (e: string) => `Error: ${e}`,
@@ -1505,7 +1505,7 @@ export const en = {
             statusChip: { active: "Live", draft: "Off (draft)", archived: "Archived" } as Record<string, string>,
             // D-1155: per-playbook success criteria.
             successLabel: "What does success look like on this call?",
-            successHint: "The overall score is graded against this. It replaces the workspace default for calls on this playbook.",
+            successHint: "The overall score of calls on this playbook is graded against this. If you leave it empty, the text of its stage is used.",
             successPlaceholder: "The customer agrees to a demo date and we know who decides.",
             presetsTitle: "Start from a preset",
             presetsSub: "A ready playbook plus its objection library, in your language. Everything stays editable.",
