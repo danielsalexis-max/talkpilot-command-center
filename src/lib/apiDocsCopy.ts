@@ -157,7 +157,7 @@ const COPY = {
         statusTitle: "Statuses and reasons",
         statuses: [
             ["scored", "Graded. score is filled."],
-            ["not_scored", "Not graded. status_reason: not_sales (service, onboarding or other non-sales call), internal (a meeting with colleagues), no_audio (the rep's voice was not captured, the call was on hold most of the time, or the transcript was unusable), rep_barely_spoke (the rep said under 10% of the words)."],
+            ["not_scored", "Not graded. status_reason: not_sales (service, onboarding or other non-sales call), internal (a meeting with colleagues), no_audio (the rep's voice was not captured, the call was on hold most of the time, or the transcript was empty or unusable), rep_barely_spoke (the rep said under 10% of the words)."],
             ["too_short", "Under 5 minutes of talk. status_reason: below_min_duration."],
             ["failed", "Scoring failed. status_reason: processing_error. POST /score retries it."],
             ["processing", "Saved, waiting for scoring."],
@@ -223,7 +223,7 @@ const COPY = {
         statusTitle: "Estados y motivos",
         statuses: [
             ["scored", "Calificada. score viene lleno."],
-            ["not_scored", "No calificada. status_reason: not_sales (llamada de servicio, onboarding u otra que no es de venta), internal (reunión con colegas), no_audio (no se captó la voz del rep, la llamada estuvo en pausa casi todo el tiempo o la transcripción no servía), rep_barely_spoke (el rep dijo menos del 10% de las palabras)."],
+            ["not_scored", "No calificada. status_reason: not_sales (llamada de servicio, onboarding u otra que no es de venta), internal (reunión con colegas), no_audio (no se captó la voz del rep, la llamada estuvo en pausa casi todo el tiempo o la transcripción estaba vacía o no servía), rep_barely_spoke (el rep dijo menos del 10% de las palabras)."],
             ["too_short", "Menos de 5 minutos de conversación. status_reason: below_min_duration."],
             ["failed", "La calificación falló. status_reason: processing_error. POST /score la reintenta."],
             ["processing", "Guardada, esperando la calificación."],

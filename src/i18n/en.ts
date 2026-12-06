@@ -830,6 +830,8 @@ export const en = {
             no_rep_audio: "The rep's side of the call wasn't picked up, so there was nothing to evaluate.",
             rep_barely_spoke: "Someone else led most of this call, so the rep wasn't scored.",
             on_hold: "The session was on hold for most of the call.",
+            // D-1172: the app saved the call with no words in it.
+            no_transcript: "No words were saved for this call, so there was nothing to grade. Transcription likely stopped during the call.",
             // D-1155: the workspace's own scoring settings left this call out.
             out_of_scope: "Your workspace chose not to score this kind of call. You can change it in Settings › Scoring.",
             no_playbook: "No playbook was used on this call, and your workspace doesn't score those. You can change it in Settings › Scoring.",
@@ -837,6 +839,7 @@ export const en = {
         // A4 audio health (D-1060..D-1062): part of the call's audio was lost.
         incompleteAudio: "Incomplete audio",
         onHold: "On hold",
+        noTranscript: "No transcript",
         outOfScope: "Skipped by settings",
         noPlaybook: "No playbook",
         micLostFor: (n: number) => `The rep's mic wasn't captured for ${n} min`,
