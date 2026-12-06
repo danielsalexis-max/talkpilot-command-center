@@ -23,8 +23,15 @@ import { VAULT_URL } from "@/lib/vault"
 
 const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/+$/, "")
 
+/// Phone systems with a call-events adapter (supabase/functions/_shared/callEvents).
 const PROVIDERS = ["mango"] as const
 type Provider = typeof PROVIDERS[number]
+
+/// Shown in the picker but not connected yet: choosing one says so and asks
+/// the team to write to us. Product names, never translated.
+const SOON = ["RingCentral", "Zoom Phone", "Dialpad", "Aircall", "8x8", "Nextiva", "Vonage"] as const
+type Choice = "" | Provider | `soon:${typeof SOON[number]}` | "other"
+const isProvider = (c: Choice): c is Provider => (PROVIDERS as readonly string[]).includes(c)
 
 const CARD = "bg-[var(--color-surface)] rounded-xl border border-[var(--color-border)] p-5 sm:p-6 shadow-sm"
 const INPUT = "w-full bg-[var(--color-bg)] border border-[var(--color-border)] rounded-lg px-3 py-2 text-sm text-[var(--color-text)] placeholder:text-[var(--color-muted)] focus:outline-none focus:border-[var(--color-accent)] transition-colors"
@@ -66,7 +73,9 @@ export function PhoneSystemCard({ orgId, hipaa }: { orgId: string; hipaa: boolea
     const c = hipaaCopy(locale)
     const fmt = (iso: string) => new Date(iso).toLocaleString(intlLocale(locale), { dateStyle: "medium", timeStyle: "short" })
 
-    const [provider, setProvider] = useState<Provider>("mango")
+    // Nothing is picked until the admin chooses, or a saved connection picks it.
+    const [choice, setChoice] = useState<Choice>("")
+    const provider: Provider | null = isProvider(choice) ? choice : null
     const [ready, setReady] = useState<boolean | null>(null)
     const [rows, setRows] = useState<IntegrationRow[]>([])
     const [members, setMembers] = useState<Member[]>([])
@@ -80,7 +89,23 @@ export function PhoneSystemCard({ orgId, hipaa }: { orgId: string; hipaa: boolea
 
     const target: "supabase" | "vault" = hipaa ? "vault" : "supabase"
 
+    // A team that already connected a phone system opens on it.
+    useEffect(() => {
+        let gone = false
+        supabase.from("org_phone_integrations").select("provider")
+            .eq("org_id", orgId).order("created_at", { ascending: false }).limit(1)
+            .then(({ data, error }) => {
+                if (gone) return
+                if (error) { setReady(false); return }
+                const p = (data?.[0]?.provider ?? "") as string
+                if ((PROVIDERS as readonly string[]).includes(p)) setChoice(c => c || p as Provider)
+                else setReady(true)
+            })
+        return () => { gone = true }
+    }, [orgId])
+
     const load = useCallback(async () => {
+        if (!provider) return
         const [integ, map, mems] = await Promise.all([
             supabase.from("org_phone_integrations")
                 .select("id, provider, target, created_at, last_event_at")
@@ -110,6 +135,7 @@ export function PhoneSystemCard({ orgId, hipaa }: { orgId: string; hipaa: boolea
     const current = rows[0] ?? null
 
     async function createUrl() {
+        if (!provider) return
         if (current && !window.confirm(c.regenerateConfirm)) return
         if (target === "vault" && !VAULT_URL) { setMsg({ text: c.vaultMissing, err: true }); return }
         setBusy("url"); setMsg(null)
@@ -134,6 +160,7 @@ export function PhoneSystemCard({ orgId, hipaa }: { orgId: string; hipaa: boolea
     }
 
     async function disconnect() {
+        if (!provider) return
         if (!window.confirm(c.disconnectConfirm)) return
         setBusy("disconnect"); setMsg(null)
         const { error } = await supabase.from("org_phone_integrations").delete().eq("org_id", orgId).eq("provider", provider)
@@ -144,6 +171,7 @@ export function PhoneSystemCard({ orgId, hipaa }: { orgId: string; hipaa: boolea
     }
 
     async function saveExtensions() {
+        if (!provider) return
         setExtMsg(null)
         // extension → user, from the form. Validate before touching anything.
         const want = new Map<string, string>()
@@ -200,13 +228,19 @@ export function PhoneSystemCard({ orgId, hipaa }: { orgId: string; hipaa: boolea
                 <div className="grid gap-3 sm:grid-cols-[minmax(0,16rem)_1fr] items-start">
                     <div className="space-y-1">
                         <label htmlFor="phone-provider" className="text-xs text-[var(--color-text-secondary)] font-medium">{c.provider}</label>
-                        <select id="phone-provider" className={INPUT} value={provider}
-                            onChange={e => { setProvider(e.target.value as Provider); setShownUrl(null) }}>
-                            {PROVIDERS.map(p => <option key={p} value={p}>{c.providerMango}</option>)}
+                        <select id="phone-provider" className={INPUT} value={choice}
+                            onChange={e => { setChoice(e.target.value as Choice); setShownUrl(null); setMsg(null); setExtMsg(null) }}>
+                            <option value="" disabled>{c.providerPick}</option>
+                            <option value="mango">{c.providerMango}</option>
+                            {SOON.map(n => <option key={n} value={`soon:${n}`}>{n}</option>)}
+                            <option value="other">{c.providerOther}</option>
                         </select>
                     </div>
                     <div className="space-y-1 text-xs text-[var(--color-text-secondary)] sm:pt-6">
-                        {current ? <>
+                        {choice === "" ? <p>{c.phonePickFirst}</p>
+                        : choice === "other" ? <p>{c.providerOtherSoon}</p>
+                        : !provider ? <p>{c.providerSoon(choice.slice(5))}</p>
+                        : current ? <>
                             <p className="text-sm text-emerald-700 dark:text-emerald-400 font-semibold">{c.connectedSince(fmt(current.created_at))}</p>
                             <p>{current.last_event_at ? c.lastEvent(fmt(current.last_event_at)) : c.noEventsYet}</p>
                             {current.target === "vault" && <p>{c.targetVault}</p>}
@@ -214,6 +248,7 @@ export function PhoneSystemCard({ orgId, hipaa }: { orgId: string; hipaa: boolea
                     </div>
                 </div>
 
+                {provider && <>
                 {shownUrl ? (
                     <div className="rounded-xl border border-[var(--color-accent-light)] bg-[var(--color-accent-subtle)] p-4 space-y-2">
                         <p className="text-sm font-semibold text-[var(--color-text)]">{c.urlTitle}</p>
@@ -278,6 +313,7 @@ export function PhoneSystemCard({ orgId, hipaa }: { orgId: string; hipaa: boolea
                         {extMsg && <span className={`text-xs ${extMsg.err ? "text-red-600" : "text-emerald-600"}`}>{extMsg.text}</span>}
                     </div>
                 </div>
+                </>}
             </>}
         </section>
     )

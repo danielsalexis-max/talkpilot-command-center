@@ -83,8 +83,6 @@ export function IntegrationsTab({ org, onSaved, hipaa = false }: { org: OrgLite;
                 system stays: its webhook points at the vault. */}
             {hipaa && <HipaaNote body={hipaaCopy(locale).integrationsOff} />}
 
-            <PhoneSystemCard orgId={org.id} hipaa={hipaa} />
-
             {!hipaa && <AIConnectorCard orgId={org.id} />}
 
             {!hipaa && <section aria-labelledby="crm-tools" className={CARD + " space-y-4"}>
@@ -124,6 +122,10 @@ export function IntegrationsTab({ org, onSaved, hipaa = false }: { org: OrgLite;
                     </div>
                 </div>
             </section>}
+
+            {/* Last: most teams never use it, and it opens up only once a
+                phone system is picked. */}
+            <PhoneSystemCard orgId={org.id} hipaa={hipaa} />
         </div>
     )
 }
