@@ -863,7 +863,7 @@ export const en = {
         deleteFailed: "Couldn't delete this call. Try again.",
         deleteBeingScored: "This call is still being scored. Try again in a few minutes.",
         title: "Calls",
-        sub: "Every scored call across the org, last 90 days — each one opens a full scorecard.",
+        sub: "Every call across the workspace. Each one opens a full scorecard. You see the last 90 days unless you pick dates.",
         searchPlaceholder: "Search calls or reps…",
         filters: { all: "All", review: "Needs review", breach: "Guardrail breaches", low: "Adherence < 60", top: "Top calls", failed: "Grading failed" },
         reviewExplainer: "Calls from the last 30 days with a guardrail breach or adherence under 60 — the ones worth your eyes first.",
@@ -875,6 +875,38 @@ export const en = {
         emptyCheckJoined: "Check who's joined →",
         emptyNoMatch: "No calls match. Clear the search or filters.",
         nBreaches: (n: number) => `${n} BREACH${n > 1 ? "ES" : ""}`,
+        // D-1184: shareable filters, CSV export and the weekly trend.
+        fFrom: "From",
+        fTo: "To",
+        fAllReps: "All reps",
+        fPlaybook: "Playbook",
+        fAllPlaybooks: "All playbooks",
+        fArchived: (name: string) => `${name} (archived)`,
+        fStatus: "Status",
+        statusOptions: { any: "All", counted: "Scored", left_out: "Not counted", failed: "Grading failed" } as Record<string, string>,
+        statusCounted: "Scored",
+        fClear: "Clear filters",
+        fLoading: "Loading…",
+        showing: (n: number, total: number) => n === total ? `${n} call${n === 1 ? "" : "s"}` : `${n} of ${total} calls`,
+        hitLimit: (n: number) => `Showing the latest ${n}. Pick dates to see older calls.`,
+        exportCsv: "Export CSV",
+        exportCsvTip: "Download the calls you see, with these filters",
+        csv: {
+            date: "Date", call: "Call", rep: "Rep", email: "Rep email", playbook: "Playbook",
+            minutes: "Minutes", talk: "Rep talk %", overall: "Overall", adherence: "Adherence",
+            objections: "Objections", accuracy: "Accuracy", breaches: "Guardrail breaches",
+            status: "Status", link: "Link",
+        },
+        trend: {
+            title: "Weekly score by rep",
+            sub: "Average overall score each week, from calls that count. It follows the dates, rep and playbook you pick. Use it to see progress and where to help.",
+            range: (a: string, b: string) => `Weeks of ${a} to ${b}`,
+            latest: (avg: number, week: string) => `Latest: ${avg} (week of ${week})`,
+            change: (d: number) => d === 0 ? "Same as first week" : `${d > 0 ? "+" : ""}${d} since first week`,
+            oneWeek: "One week so far",
+            calls: (n: number) => `${n} call${n === 1 ? "" : "s"}`,
+            pointTip: (week: string, avg: number, n: number) => `Week of ${week}: ${avg} (${n} call${n === 1 ? "" : "s"})`,
+        },
     },
 
     team: {
@@ -1108,6 +1140,11 @@ export const en = {
     },
 
     scorecard: {
+        // D-1184: the calendar event the call matched (A6 / REQ-05).
+        meetingLabel: "Meeting",
+        meetingOpen: "Open meeting link",
+        meetingOpenOn: (platform: string) => `Open in ${platform}`,
+        attendeesLabel: (n: number) => `On the invite (${n})`,
         excludedHeading: "This call isn't counted in the team's averages",
         failedHeading: "This call wasn't graded",
         // D-1155: which success criteria graded the overall score.

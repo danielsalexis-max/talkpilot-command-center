@@ -20,6 +20,7 @@ import { hipaaCopy } from "@/lib/hipaaCopy"
 import { loadFailedReasons, retryScoring, type FailedReason } from "@/lib/failedCalls"
 import { explainCopy } from "@/lib/explainCopy"
 import { InfoTip } from "@/components/InfoTip"
+import { MeetingLine, parseMeeting, type MeetingInfo } from "@/components/callMeeting"
 import { isSalesStage } from "@/lib/salesStages"
 
 /// D-929: Home links here with `?at=68-74` (the turn refs the scorer writes)
@@ -58,6 +59,7 @@ export default function ScorecardPage() {
     const [focus, setFocus]           = useState<Focus | null>(null)
     const [focusFallback, setFocusFallback] = useState(false)
     const [audio, setAudio]           = useState<AudioChannels | null>(null)
+    const [meeting, setMeeting]       = useState<MeetingInfo | null>(null)
     // HIPAA vault (D-1141). For a vault call, Supabase has only the numbers;
     // the browser reads the rest from the vault with the viewer's own JWT.
     const [vaultMode, setVaultMode]   = useState(false)
@@ -126,7 +128,7 @@ export default function ScorecardPage() {
                 .single()
             setCard(sc as Scorecard)
             if (sc?.status === "failed") loadFailedReasons([sc as Scorecard]).then(r => setFailedWhy(r[sc.id] ?? "unknown"))
-            if (sc?.session_source === "plus_conversations" && sc.session_id) loadAudio(sc.session_id)
+            if (sc?.session_source === "plus_conversations" && sc.session_id) { loadAudio(sc.session_id); loadMeeting(sc.session_id) }
             const { data: ctx } = await supabase.rpc("get_org_context")
             setRole((ctx?.member_role as string | null) ?? null)
 
@@ -174,6 +176,22 @@ export default function ScorecardPage() {
             setAudio(ac && typeof ac === "object" ? ac as AudioChannels : null)
         } catch {
             setAudio(null)
+        }
+    }
+
+    /// A6 / REQ-05 (D-1184): the calendar event the call matched. The apps save
+    /// it on plus_conversations; managers read that row only in a
+    /// full-transcripts workspace (RLS), so below that tier this stays empty.
+    async function loadMeeting(sessionId: string) {
+        try {
+            const { data, error } = await supabase
+                .from("plus_conversations")
+                .select("meeting_url, meeting_platform, attendee_names, attendee_emails")
+                .eq("id", sessionId)
+                .maybeSingle()
+            setMeeting(!error && data ? parseMeeting(data) : null)
+        } catch {
+            setMeeting(null)
         }
     }
 
@@ -302,6 +320,7 @@ export default function ScorecardPage() {
                         {card.talk_ratio != null ? ` · ${t.scorecard.repSpoke(Math.round(card.talk_ratio * 100))}` : ""}
                         {card.call_type && t.data.callTypes[card.call_type] ? ` · ${t.data.callTypes[card.call_type]}` : ""}
                     </p>
+                    {meeting && <MeetingLine meeting={meeting} />}
                     {incompleteAudio && (
                         <div className="mt-2">
                             <span className="text-xs px-2 py-0.5 rounded-full border border-amber-200 text-amber-700 bg-amber-50 whitespace-nowrap">
