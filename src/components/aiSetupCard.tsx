@@ -2,7 +2,7 @@
 
 // D-800: "Set it up with Claude or ChatGPT". The admin adds the TalkPilot
 // connector to their own AI, pastes our prompt, and the AI writes the company
-// profile, sales stages, draft playbooks, objections and documents through the
+// profile, sales stages, playbooks (live when saved, D-1156), objections and documents through the
 // MCP tools. Home shows the card while the workspace isn't ready; Settings
 // carries the prompt button for later runs.
 

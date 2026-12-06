@@ -13,6 +13,7 @@ import { apiWebhooksCopy } from "@/lib/apiWebhooksCopy"
 import { aiSetupCopy } from "@/lib/aiSetup"
 import { hipaaCopy } from "@/lib/hipaaCopy"
 import { HipaaRequestCard } from "@/components/hipaaRequestCard"
+import { ScoringCard } from "@/components/scoringCard"
 import { PageSkeleton } from "@/components/homeStates"
 import { getSkinPref, setSkinPref, type SkinPref } from "@/lib/skin"
 import { useLocale, useT } from "@/i18n/LocaleProvider"
@@ -130,6 +131,8 @@ function SettingsPageInner() {
             {tab === "org" && (
                 <SettingsTab org={org} onSaved={reload} extra={<AppearanceCard />} />
             )}
+            {/* D-1155: which calls get a score, and what a good call looks like. */}
+            {tab === "org" && <ScoringCard orgId={orgId} settings={org.settings} onSaved={reload} />}
             {/* HIPAA mode is a request, not a toggle (D-1141). */}
             {tab === "org" && !hipaa && <HipaaRequestCard orgId={orgId} />}
             {tab === "integrations" && <IntegrationsTab org={org} onSaved={reload} hipaa={hipaa} />}

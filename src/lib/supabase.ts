@@ -82,6 +82,10 @@ export interface Scorecard {
     excluded_by: string | null
     exclusion_reason: string | null
     session_title: string | null
+    // D-1155: the success criteria the overall score was graded against, and
+    // where they came from. Null on calls scored before grader v5.
+    success_criteria?: string | null
+    success_criteria_source?: "playbook" | "workspace" | "default" | null
     // joined
     user_email?: string
     user_name?: string

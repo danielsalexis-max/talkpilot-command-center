@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { supabaseAs, SUPABASE_URL } from "./auth"
 import { decodeBytea, formatTranscript, minutesBetween, parseJsonOrBase64, safeSearch } from "./data"
 import { rollUpGuardrails } from "@/lib/guardrails"
-import { setPlaybookStatus } from "@/lib/orgWrites"
+import { setPlaybookStatus, createLivePlaybook, restorePlaybook } from "@/lib/orgWrites"
 import { SALES_STAGES } from "@/lib/salesStages"
 import { GROUP_ORDER, GROUP_SLOTS, MAX_TEMPLATE_CHARS, TEMPLATE_TOKENS, isSingleLine, type TemplateGroup, type TemplateSlot } from "@/lib/templateSlots"
 
@@ -673,6 +673,7 @@ export function registerTalkPilotTools(server: McpServer) {
     server.registerTool("activate_playbook", {
         title: "Turn a playbook on (Teams admins)",
         description: "TalkPilot Teams owners and admins: make a playbook active, so reps it applies to start on it from their next call. " +
+            "New playbooks are already active when created; use this for an old draft or an archived playbook. " +
             "Call it first without confirm: it changes nothing and says who the playbook reaches and which playbook stops being the workspace default, if any. " +
             "Tell the admin, and call again with confirm: true only after they agree. Written to the workspace audit log.",
         inputSchema: z.object({
@@ -716,11 +717,11 @@ export function registerTalkPilotTools(server: McpServer) {
 
     server.registerTool("deactivate_playbook", {
         title: "Turn a playbook off (Teams admins)",
-        description: "TalkPilot Teams owners and admins: take a playbook out of use (back to draft, or archived). Reps it applies to stop getting it on their next call; if it was the only active playbook they had, they get none. " +
+        description: "TalkPilot Teams owners and admins: take a playbook out of use by archiving it. Reps it applies to stop getting it on their next call; if it was the only active playbook they had, they get none. archive_items with restore: true brings it back active. " +
             "Call it first without confirm: it changes nothing and says who would lose it. Tell the admin, and call again with confirm: true only after they agree. Written to the workspace audit log.",
         inputSchema: z.object({
             playbook_id: z.string().uuid().describe("From get_playbooks"),
-            archive: z.boolean().optional().describe("true to archive it instead of moving it back to draft"),
+            archive: z.boolean().optional().describe("Default true: archive it. false moves it back to draft instead (old behaviour; prefer archiving)"),
             confirm: z.boolean().optional().describe("true to make the change. Leave out to preview it."),
         }),
         annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
@@ -729,7 +730,8 @@ export function registerTalkPilotTools(server: McpServer) {
         if (typeof m === "string") return fail(m)
         const pb = await loadPlaybook(w, m.org_id, a.playbook_id)
         if (!pb) return fail("No playbook with that id in this workspace. Use get_playbooks.")
-        const to = a.archive ? "archived" : "draft"
+        // D-1156: archiving is the way to take a playbook out of use now.
+        const to = a.archive === false ? "draft" : "archived"
         if (pb.status === to) return ok({ playbook: pb, changed: false, note: `Already ${to}.` })
         const reach = await playbookReach(w, m.org_id, pb.id)
         const { count: otherActive } = await w.sb.from("org_playbooks").select("id", { count: "exact", head: true })
@@ -775,7 +777,8 @@ export function registerTalkPilotTools(server: McpServer) {
         await log(w, tool, { org: m.org_id, subject: before.user_id as string, target: id })
         // D-1053 + D-1055: a never-scored, failed or stalled (pending 15+ min) call is
         // re-scored by the RPC; a fresh pending one is still being graded.
-        const rescoring = !excluded && ["not_scored", "failed", "pending"].includes(before.status as string)
+        // D-1155: too_short re-scores too, with lower floors because a manager asked.
+        const rescoring = !excluded && ["not_scored", "failed", "pending", "too_short"].includes(before.status as string)
         return ok({
             team_call_id: id,
             title: before.session_title,
@@ -785,7 +788,7 @@ export function registerTalkPilotTools(server: McpServer) {
             note: excluded
                 ? "Left out of the team's averages. It is not deleted; include_call puts it back."
                 : rescoring
-                    ? "Counted again, and sent for scoring. It usually takes a minute; check it with list_team_calls (status \"all\") or get_team_call. It can still end as too_short if the rep barely spoke."
+                    ? "Counted again, and sent for scoring. It usually takes a minute; check it with list_team_calls (status \"all\") or get_team_call. A manager's include lowers the length and talk floors for this call, but a call with almost no words from the rep can still end unscored."
                     : "Counted in the team's averages again.",
         })
     }
@@ -803,7 +806,7 @@ export function registerTalkPilotTools(server: McpServer) {
 
     server.registerTool("include_call", {
         title: "Count a call again, re-scoring it if needed (Teams)",
-        description: "TalkPilot Teams owners, admins and managers: put a call back in the team's averages. If it was never scored (status not_scored or failed), this also sends it for scoring, the same as the Include button in the Command Center. Written to the workspace audit log.",
+        description: "TalkPilot Teams owners, admins and managers: put a call back in the team's averages. If it was never scored (status not_scored, too_short or failed), this also sends it for scoring, the same as the Include button in the Command Center. Calls left out because of the workspace's scoring settings (out_of_scope, no_playbook) are scored too. Written to the workspace audit log.",
         inputSchema: z.object({
             team_call_id: z.string().uuid().describe("From list_team_calls"),
         }),
@@ -1077,7 +1080,7 @@ export function registerTalkPilotTools(server: McpServer) {
 
     server.registerTool("archive_items", {
         title: "Archive playbooks, documents or objections (Teams admins)",
-        description: "TalkPilot Teams owners and admins: take old playbooks, knowledge documents or objections out of use, for example when the user wants to start over or something is out of date. Get ids from get_setup_status. Playbooks become archived (reps stop getting them on their next call), documents become archived (the coach stops quoting them), objections are turned off. Nothing is deleted. Set restore: true to undo: playbooks come back as drafts, documents come back, objections turn back on. Only do this after the user agreed to it.",
+        description: "TalkPilot Teams owners and admins: take old playbooks, knowledge documents or objections out of use, for example when the user wants to start over or something is out of date. Get ids from get_setup_status. Playbooks become archived (reps stop getting them on their next call), documents become archived (the coach stops quoting them), objections are turned off. Nothing is deleted. Set restore: true to undo: playbooks come back active (live for the reps they applied to, or the whole workspace if they had no assignment), documents come back, objections turn back on. Only do this after the user agreed to it.",
         inputSchema: z.object({
             playbook_ids: z.array(z.string().uuid()).max(50).optional(),
             document_ids: z.array(z.string().uuid()).max(50).optional(),
@@ -1091,12 +1094,26 @@ export function registerTalkPilotTools(server: McpServer) {
         const now = new Date().toISOString()
         const out: Record<string, unknown> = {}
         if (a.playbook_ids?.length) {
-            // Restoring never makes a playbook live: it comes back as a draft (D-800).
-            const { data, error } = await w.sb.from("org_playbooks")
-                .update({ status: a.restore ? "draft" : "archived", updated_at: now })
-                .eq("org_id", m.org_id).in("id", a.playbook_ids).select("id, name, status")
-            if (error) return fail(`Playbooks: ${error.message}`)
-            out.playbooks = data ?? []
+            if (a.restore) {
+                // D-1156 (was D-800: back as a draft): a restored playbook comes back
+                // live. One with no assignment gets the whole workspace first, so it
+                // never takes the workspace-default slot from another playbook.
+                const { data: found } = await w.sb.from("org_playbooks").select("id, name")
+                    .eq("org_id", m.org_id).in("id", a.playbook_ids)
+                const back: { id: string; name: string; status: string }[] = []
+                for (const p of (found ?? []) as { id: string; name: string }[]) {
+                    const r = await restorePlaybook(w.sb, m.org_id, p.id)
+                    if (r.error) return fail(`Playbooks: ${r.error}`)
+                    back.push({ ...p, status: "active" })
+                }
+                out.playbooks = back
+            } else {
+                const { data, error } = await w.sb.from("org_playbooks")
+                    .update({ status: "archived", updated_at: now })
+                    .eq("org_id", m.org_id).in("id", a.playbook_ids).select("id, name, status")
+                if (error) return fail(`Playbooks: ${error.message}`)
+                out.playbooks = data ?? []
+            }
         }
         if (a.document_ids?.length) {
             const { data, error } = await w.sb.from("org_knowledge")
@@ -1266,7 +1283,7 @@ export function registerTalkPilotTools(server: McpServer) {
         for (const s of on) {
             const forStage = pbs.filter(p => p.sales_stage === s.stage)
             if (forStage.length === 0) warnings.push(`The ${s.stage} stage is on but has no playbook.`)
-            else if (!forStage.some(p => p.status === "active")) warnings.push(`The ${s.stage} stage only has draft playbooks; reps get nothing there until an admin turns one on in the Command Center.`)
+            else if (!forStage.some(p => p.status === "active")) warnings.push(`The ${s.stage} stage only has old draft playbooks; reps get nothing there until one is turned on (activate_playbook, after the admin agrees).`)
             if (forStage.filter(p => p.status === "active").length > 1) warnings.push(`The ${s.stage} stage has ${forStage.filter(p => p.status === "active").length} active playbooks; reps pick one per call.`)
         }
         const STALE_DAYS = 30
@@ -1290,8 +1307,8 @@ export function registerTalkPilotTools(server: McpServer) {
         if (aboutMe.length < 40) next.push("Fill in the user's own profile (who they are, their role, what their calls are for) from what you already know about them, and save it with update_my_context after they agree.")
         if (!hasProfile) next.push("Write a company profile with set_company_profile.")
         if (on.length === 0) next.push("Turn on the sales stages the team uses with set_sales_stages.")
-        if (pbs.length === 0) next.push("Create a playbook for each stage the team uses with create_playbook (saved as drafts).")
-        if (drafts > 0) next.push("The admin checks the draft playbooks and turns them on in the Command Center (Playbook page). You cannot do this.")
+        if (pbs.length === 0) next.push("Create a playbook for each stage the team uses with create_playbook. Each one is live for the whole workspace as soon as it is saved, so show it to the user first.")
+        if (drafts > 0) next.push(`There ${drafts === 1 ? "is 1 old draft playbook" : `are ${drafts} old draft playbooks`} (reps don't get drafts). Ask the user which ones the team uses: turn those on with activate_playbook and archive the rest with archive_items.`)
         if (objections < 3) next.push("Add the most common objections with their approved answers using save_objections (at least 3).")
         if (docs.filter(d => !titles.includes(d.title)).length === 0) next.push("Add documents the coach can quote (pricing, product facts, case studies) with add_documents or add_knowledge.")
         // D-824: what reaches the CRM and the client after every call.
@@ -1332,7 +1349,7 @@ export function registerTalkPilotTools(server: McpServer) {
 
     server.registerTool("create_playbook", {
         title: "Create a playbook (Teams admins)",
-        description: "TalkPilot Teams owners and admins: create a playbook, the script the live coach follows on calls at one sales stage. It is saved as a DRAFT: reps do not get it until an admin turns it on in the Command Center. Give it its sales stage and 3 to 8 steps in call order; each step has a short name, what the rep does, the things the rep must cover, and phrases the rep must never say. Write it in the language the team uses on calls and set `language` to match. A playbook whose name already exists is refused, unless it is a draft and you send replace_draft: true.",
+        description: "TalkPilot Teams owners and admins: create a playbook, the script the live coach follows on calls at one sales stage. It is LIVE as soon as it is saved: active, for the whole workspace, so reps can pick it on their next call. Show it to the user and save only after they agree. Give it its sales stage and 3 to 8 steps in call order; each step has a short name, what the rep does, the things the rep must cover, and phrases the rep must never say. Add success_criteria (what a good call on this playbook achieves) when you know it: the overall score is graded against it. Write it in the language the team uses on calls and set `language` to match. A playbook whose name already exists is refused, unless it is an old draft and you send replace_draft: true; to replace a live one, archive it with archive_items first (after the user agrees).",
         inputSchema: z.object({
             name: z.string().min(2).max(120),
             sales_stage: STAGE_ENUM.nullable().optional().describe("The sales stage this playbook is for"),
@@ -1344,10 +1361,11 @@ export function registerTalkPilotTools(server: McpServer) {
                 must_cover: z.array(z.string().min(1).max(300)).max(15).optional().describe("Things the rep must cover before moving on"),
                 never_say: z.array(z.string().min(2).max(120)).max(10).optional().describe("Exact phrases the rep must never say in this step"),
             })).min(1).max(15),
-            replace_draft: z.boolean().optional().describe("If a DRAFT with this name exists, archive it and save this one instead. Default false"),
+            success_criteria: z.string().max(2000).optional().describe("What a good call on this playbook achieves, e.g. \"The customer agrees to a demo date and we know who decides.\" The overall score is graded against it; without it the workspace default is used"),
+            replace_draft: z.boolean().optional().describe("If an old DRAFT with this name exists, archive it and save this one instead. Default false"),
         }),
         annotations: WRITE,
-    }, guarded("create_playbook", async (w, a: { name: string; sales_stage?: string | null; methodology?: string; language?: "en" | "es"; replace_draft?: boolean; steps: { name: string; description?: string; must_cover?: string[]; never_say?: string[] }[] }) => {
+    }, guarded("create_playbook", async (w, a: { name: string; sales_stage?: string | null; methodology?: string; language?: "en" | "es"; success_criteria?: string; replace_draft?: boolean; steps: { name: string; description?: string; must_cover?: string[]; never_say?: string[] }[] }) => {
         const m = await requireTeams(w, "admin")
         if (typeof m === "string") return fail(m)
         const name = a.name.trim()
@@ -1388,15 +1406,19 @@ export function registerTalkPilotTools(server: McpServer) {
                     .map(keyword => ({ type: "forbidden_phrase", keyword, action: "warn" })),
             }
         })
-        const { data, error } = await w.sb.from("org_playbooks").insert({
-            org_id: m.org_id, name, methodology: a.methodology?.trim() || "custom",
+        // D-1156: live at once, with one whole-workspace assignment so it never
+        // takes the "workspace default" slot (which would demote another one).
+        const success = a.success_criteria?.trim()
+        const created = await createLivePlaybook(w.sb, m.org_id, {
+            name, methodology: a.methodology?.trim() || "custom",
             sales_stage: a.sales_stage ?? null, stages,
             guardrails: rollUpGuardrails(stages, a.language ?? "en"),
-            status: "draft", version: 1,
-        }).select("id, name, sales_stage, status").single()
-        if (error) return fail(error.message)
-        await log(w, "create_playbook", { org: m.org_id, target: data.id as string })
-        await audit(w, m.org_id, "playbook.created", data.id as string, { name, sales_stage: a.sales_stage ?? null, status: "draft", replaced })
+            ...(success ? { success_criteria: success } : {}),
+        })
+        if (!created.id) return fail(created.error ?? "Could not save the playbook.")
+        const data = { id: created.id, name, sales_stage: a.sales_stage ?? null, status: "active" }
+        await log(w, "create_playbook", { org: m.org_id, target: created.id })
+        await audit(w, m.org_id, "playbook.created", created.id, { name, sales_stage: a.sales_stage ?? null, status: "active", applies_to: "workspace", replaced })
         let stageOff = false
         if (a.sales_stage) {
             const { data: st } = await w.sb.from("org_sales_stages").select("enabled")
@@ -1407,7 +1429,7 @@ export function registerTalkPilotTools(server: McpServer) {
             created: { ...data, steps: stages.map(s => ({ key: s.key, name: s.name })) },
             replaced_draft_id: replaced ?? undefined,
             warning: stageOff ? `The ${a.sales_stage} stage is turned off, so reps will not get this playbook. Turn it on with set_sales_stages.` : undefined,
-            note: "Saved as a draft. Tell the user to open the Playbook page in the Command Center (https://teams.talkpilot.co/playbook), check it, and turn it on.",
+            note: "Saved and live for the whole workspace: reps can use it from their next call. To aim it at a team or person, or to take it out of use, the admin opens the Playbook page in the Command Center (https://teams.talkpilot.co/playbook).",
         })
     }))
 

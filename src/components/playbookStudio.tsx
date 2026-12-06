@@ -28,6 +28,8 @@ export interface PbLite {
     sales_stage: string | null
     status: string
     stages: { name: string; description?: string }[] | null
+    /// D-1155: what success looks like on this playbook's calls.
+    success_criteria?: string | null
 }
 
 export interface StageRow { stage: string; enabled: boolean; tone: string | null }
@@ -93,6 +95,7 @@ const COPY = {
         useExisting: "Or use a playbook you already have",
         useExistingPick: "Pick one",
         editSteps: "Edit steps",
+        successTitle: "What success looks like",
         editorNew: "New playbook",
         editorEdit: "Edit playbook",
         aiTitle: "Write it with AI",
@@ -207,6 +210,7 @@ const COPY = {
         useExisting: "O usa un playbook que ya tienes",
         useExistingPick: "Elige uno",
         editSteps: "Editar pasos",
+        successTitle: "Cómo se ve el éxito",
         editorNew: "Nuevo playbook",
         editorEdit: "Editar playbook",
         aiTitle: "Escríbelo con IA",
@@ -278,7 +282,7 @@ const COPY = {
 export type StudioCopy = typeof COPY.en
 export function studioCopy(locale: Locale): StudioCopy { return COPY[locale] }
 
-/// Playbooks that run in a stage: live ones first, then drafts. Archived ones
+/// Playbooks that run in a stage: live ones first, then old drafts. Archived ones
 /// never count; they are kept for history only.
 function inStage(playbooks: PbLite[], stage: SalesStage): PbLite[] {
     return playbooks
@@ -465,7 +469,9 @@ export function PlaybookTable({ playbooks, statusLabel, onEdit, onStatus, onDele
     onStatus: (id: string, status: "draft" | "active" | "archived") => void
     onDelete: (id: string) => void
     onOpenStage: (s: SalesStage) => void
-    labels: { edit: string; activate: string; deactivate: string; archive: string; delete: string; empty: string }
+    /// D-1156: live playbooks offer Archive, archived ones Restore (back to
+    /// live), and only a draft saved before that still offers Turn on.
+    labels: { edit: string; turnOn: string; restore: string; archive: string; delete: string; empty: string }
 }) {
     const { locale } = useLocale()
     const c = studioCopy(locale)
@@ -520,8 +526,8 @@ export function PlaybookTable({ playbooks, statusLabel, onEdit, onStatus, onDele
                                                 </summary>
                                                 <div className="absolute right-0 z-20 mt-1 w-44 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-lg py-1">
                                                     <MenuItem onClick={() => onEdit(p)}>{labels.edit}</MenuItem>
-                                                    {p.status !== "active" && <MenuItem onClick={() => onStatus(p.id, "active")}>{labels.activate}</MenuItem>}
-                                                    {p.status === "active" && <MenuItem onClick={() => onStatus(p.id, "draft")}>{labels.deactivate}</MenuItem>}
+                                                    {p.status === "draft" && <MenuItem onClick={() => onStatus(p.id, "active")}>{labels.turnOn}</MenuItem>}
+                                                    {p.status === "archived" && <MenuItem onClick={() => onStatus(p.id, "active")}>{labels.restore}</MenuItem>}
                                                     {p.status !== "archived" && <MenuItem onClick={() => onStatus(p.id, "archived")}>{labels.archive}</MenuItem>}
                                                     <MenuItem danger onClick={() => { if (window.confirm(c.confirmDelete(p.name))) onDelete(p.id) }}>{labels.delete}</MenuItem>
                                                 </div>
@@ -677,6 +683,13 @@ export function StageDetail({
                             </ol>
                         ) : (
                             <p className="text-sm text-[var(--color-text-secondary)]">{c.callEmpty}</p>
+                        )}
+
+                        {main?.success_criteria?.trim() && (
+                            <div className="rounded-[12px] bg-[var(--color-accent-subtle)] px-3.5 py-3">
+                                <p className="text-xs font-semibold text-[var(--color-text)]">{c.successTitle}</p>
+                                <p className="text-sm text-[var(--color-text-secondary)] mt-0.5 whitespace-pre-line">{main.success_criteria.trim()}</p>
+                            </div>
                         )}
 
                         {!main && (
