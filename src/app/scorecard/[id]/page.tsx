@@ -7,7 +7,7 @@ import {
     supabase, askAboutTranscript, type Scorecard, type ScorecardObjection,
     type ScorecardClaim, type AudioChannels
 } from "@/lib/supabase"
-import { ScoreBadge, GradePill, VerdictPill } from "@/components/ScoreRing"
+import { ScoreRing, GradePill, VerdictPill } from "@/components/ScoreRing"
 import { AskPanel } from "@/components/AskPanel"
 import { useLocale, useT } from "@/i18n/LocaleProvider"
 import { firstTurnRef } from "@/lib/weekPlan"
@@ -18,6 +18,9 @@ import {
 import { PhiBox, VaultClaims, VaultOverview, VaultStatus, type VaultState } from "@/components/vaultCall"
 import { hipaaCopy } from "@/lib/hipaaCopy"
 import { loadFailedReasons, retryScoring, type FailedReason } from "@/lib/failedCalls"
+import { explainCopy } from "@/lib/explainCopy"
+import { InfoTip } from "@/components/InfoTip"
+import { isSalesStage } from "@/lib/salesStages"
 
 /// D-929: Home links here with `?at=68-74` (the turn refs the scorer writes)
 /// or `?at=end`, to open the call at the moment it talks about.
@@ -35,6 +38,7 @@ export default function ScorecardPage() {
     const { id } = useParams<{ id: string }>()
     const { t, intl, locale } = useLocale()
     const hc = hipaaCopy(locale)
+    const xc = explainCopy(locale)
     const [card, setCard]             = useState<Scorecard | null>(null)
     const [objections, setObjections] = useState<ScorecardObjection[]>([])
     const [claims, setClaims]         = useState<ScorecardClaim[]>([])
@@ -386,9 +390,19 @@ export default function ScorecardPage() {
                 <details className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-3 text-xs">
                     <summary className="cursor-pointer text-[var(--color-text-secondary)] font-medium">
                         {t.scorecard.gradedAgainst}: <span className="text-[var(--color-text)]">{t.scorecard.gradedSource[card.success_criteria_source] ?? card.success_criteria_source}</span>
+                        {" "}<InfoTip label={xc.about(t.scorecard.gradedAgainst)}>{xc.scorecard.sourceTip}</InfoTip>
                     </summary>
                     {card.success_criteria?.trim() && (
                         <p className="mt-2 text-[var(--color-text-secondary)] whitespace-pre-line">{card.success_criteria.trim()}</p>
+                    )}
+                    {/* D-1171: built-in criteria means nobody wrote a goal for
+                        this kind of call yet. Say where to write one. */}
+                    {card.success_criteria_source === "default" && (
+                        <p className="mt-2 text-[var(--color-text-secondary)]">
+                            {xc.scorecard.defaultNudge}{" "}
+                            <Link href={isSalesStage(card.detected_stage) ? `/playbook?stage=${card.detected_stage}` : "/playbook"}
+                                className="font-medium text-[var(--color-accent)] hover:underline underline-offset-2">{xc.scorecard.defaultNudgeLink}</Link>
+                        </p>
                     )}
                 </details>
             )}
@@ -396,9 +410,12 @@ export default function ScorecardPage() {
             {/* Score tiles */}
             {/* Accuracy is hidden until the fact-check verifies real claims (D-917). */}
             <div className="grid grid-cols-3 gap-3 sm:gap-4">
-                <ScoreCard label={t.common.overall}    score={card.overall_score}   />
-                <ScoreCard label={t.common.adherence}  score={card.adherence_score} />
-                <ScoreCard label={t.common.objections} score={card.objection_score} />
+                {/* D-1171: each tile says what it measures, and an empty one says why. */}
+                <ScoreCard label={t.common.overall}    score={card.overall_score}   tip={xc.score.overall}    tipLabel={xc.about(t.common.overall)} />
+                <ScoreCard label={t.common.adherence}  score={card.adherence_score} tip={xc.score.adherence}  tipLabel={xc.about(t.common.adherence)}
+                    empty={card.status === "scored" && !card.playbook_id ? xc.score.noAdherence : undefined} />
+                <ScoreCard label={t.common.objections} score={card.objection_score} tip={xc.score.objections} tipLabel={xc.about(t.common.objections)}
+                    empty={card.status === "scored" ? xc.score.noObjections : undefined} />
             </div>
 
             {/* Guardrail alert */}
@@ -703,10 +720,18 @@ function TranscriptView({ state, transcript, focus }: { state: "idle" | "loading
     )
 }
 
-function ScoreCard({ label, score }: { label: string; score: number | null }) {
+function ScoreCard({ label, score, tip, tipLabel, empty }: {
+    label: string; score: number | null; tip: string; tipLabel: string
+    /// Why the score is empty, shown only when it is.
+    empty?: string
+}) {
     return (
-        <div className="bg-[var(--color-surface)] rounded-xl border border-[var(--color-border)] p-4 flex flex-col items-center gap-2">
-            <ScoreBadge label={label} score={score} />
+        <div className="bg-[var(--color-surface)] rounded-xl border border-[var(--color-border)] p-4 flex flex-col items-center gap-1">
+            <ScoreRing score={score} />
+            <span className="inline-flex items-center gap-1 text-xs text-[var(--color-text-secondary)]">
+                {label}<InfoTip label={tipLabel}>{tip}</InfoTip>
+            </span>
+            {score == null && empty && <span className="text-[11px] text-[var(--color-muted)] text-center leading-tight">{empty}</span>}
         </div>
     )
 }

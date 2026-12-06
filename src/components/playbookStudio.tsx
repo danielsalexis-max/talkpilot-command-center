@@ -6,6 +6,9 @@ import { useLocale } from "@/i18n/LocaleProvider"
 import type { Locale } from "@/i18n"
 import { SALES_STAGES, isSalesStage, stageLabel, type SalesStage } from "@/lib/salesStages"
 import { StageObjections } from "@/components/salesStageStrip"
+import { InfoTip } from "@/components/InfoTip"
+import { explainCopy } from "@/lib/explainCopy"
+import Link from "next/link"
 
 /// The Playbook page, organized as the team's process (D-736; "process", not
 /// "sales process", since D-1165).
@@ -102,7 +105,7 @@ const COPY = {
         stageSuccessPlaceholder: "Example: the customer agrees to a second meeting and we know who decides.",
         stageSuccessEmpty: "Not set yet, so calls at this stage are graded on general call quality.",
         saveSuccess: "Save",
-        successSaved: "Saved. Applies to calls that end from now on.",
+        successSaved: "Saved. Calls at this stage that end from now on are graded against this. Calls already scored keep their score.",
         editorNew: "New playbook",
         editorEdit: "Edit playbook",
         aiTitle: "Write it with AI",
@@ -132,7 +135,7 @@ const COPY = {
         } as Record<ToneKey, string>,
         toneLabel: "In your words",
         saveTone: "Save tone",
-        toneSaved: "Tone saved.",
+        toneSaved: "Tone saved. The coach uses it from the next call at this stage.",
         saveError: "Could not save. Try again.",
         previewTitle: "Example of what the rep sees",
         previewChip: (stage: string, n: number) => `${stage} · step 1 of ${n}`,
@@ -223,7 +226,7 @@ const COPY = {
         stageSuccessPlaceholder: "Ejemplo: el cliente acepta una segunda reunión y sabemos quién decide.",
         stageSuccessEmpty: "Todavía no está definido, así que las llamadas de esta etapa se califican por la calidad general de la llamada.",
         saveSuccess: "Guardar",
-        successSaved: "Guardado. Aplica a las llamadas que terminen desde ahora.",
+        successSaved: "Guardado. Las llamadas de esta etapa que terminen desde ahora se califican contra esto. Las que ya tienen puntaje lo conservan.",
         editorNew: "Nuevo playbook",
         editorEdit: "Editar playbook",
         aiTitle: "Escríbelo con IA",
@@ -253,7 +256,7 @@ const COPY = {
         } as Record<ToneKey, string>,
         toneLabel: "En tus palabras",
         saveTone: "Guardar tono",
-        toneSaved: "Tono guardado.",
+        toneSaved: "Tono guardado. El coach lo usa desde la siguiente llamada de esta etapa.",
         saveError: "No se pudo guardar. Intenta de nuevo.",
         previewTitle: "Ejemplo de lo que ve el rep",
         previewChip: (stage: string, n: number) => `${stage} · paso 1 de ${n}`,
@@ -361,6 +364,35 @@ export function StagePipeline({ stageRows, playbooks, onOpen, onToggle }: {
     )
 }
 
+/// How each part of the Playbook page reaches the live coach and the scores
+/// (D-1171). Open by default until the workspace is set up, folded after.
+export function HowItWorks({ defaultOpen }: { defaultOpen: boolean }) {
+    const { locale } = useLocale()
+    const xc = explainCopy(locale)
+    return (
+        <details open={defaultOpen || undefined} className={`${CARD} group`}>
+            <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center gap-2 px-5 py-4 min-h-11 text-[15px] font-bold text-[var(--color-text)]">
+                <span aria-hidden="true" className="text-[var(--color-accent)] transition-transform group-open:rotate-90">›</span>
+                {xc.how.title}
+            </summary>
+            <div className="px-5 pb-5 space-y-3">
+                <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                    {xc.how.rows.map(([name, text]) => (
+                        <div key={name}>
+                            <dt className="text-sm font-semibold text-[var(--color-text)]">{name}</dt>
+                            <dd className="text-[13px] text-[var(--color-text-secondary)] mt-0.5">{text}</dd>
+                        </div>
+                    ))}
+                </dl>
+                <p className="text-[13px] text-[var(--color-text-secondary)] border-t border-[var(--color-line-soft)] pt-3">
+                    {xc.how.foot}{" "}
+                    <Link href="/settings" className="font-medium text-[var(--color-accent)] hover:underline underline-offset-2">{xc.how.scopeLink} →</Link>
+                </p>
+            </div>
+        </details>
+    )
+}
+
 /// The one place that says what is unfinished, with the fix inline: a stage
 /// picker per unassigned playbook, and a link to each stage that is on but
 /// empty. Shows nothing when there is nothing to fix.
@@ -373,7 +405,16 @@ export function SetupAlert({ playbooks, stageRows, onAssign, onOpenStage }: {
     const c = studioCopy(locale)
     const unassigned = playbooks.filter(p => p.status !== "archived" && !isSalesStage(p.sales_stage))
     const empty = SALES_STAGES.filter(s => stageRows.some(r => r.stage === s && r.enabled) && inStage(playbooks, s).length === 0)
-    if (unassigned.length === 0 && empty.length === 0) return null
+    // D-1171: on, with a playbook, and nobody said what a good call is, so
+    // its calls are graded on general call quality. Stages with no playbook
+    // are left to the line above; they need a playbook first.
+    const noGoal = SALES_STAGES.filter(s => {
+        const r = stageRows.find(x => x.stage === s)
+        const here = inStage(playbooks, s)
+        return !!r?.enabled && here.length > 0 && !r.success_criteria?.trim() && !here.some(p => p.success_criteria?.trim())
+    })
+    const xc = explainCopy(locale)
+    if (unassigned.length === 0 && empty.length === 0 && noGoal.length === 0) return null
     return (
         <section aria-labelledby="pb-fix" className="rounded-[14px] border border-amber-200 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800/60 p-4 sm:p-5 space-y-3">
             {unassigned.length > 0 && (
@@ -402,6 +443,17 @@ export function SetupAlert({ playbooks, stageRows, onAssign, onOpenStage }: {
                 <p className="text-sm text-amber-900 dark:text-amber-200 flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span>{c.alertEmpty(empty.map(s => stageLabel(s, locale)).join(", "))}</span>
                     {empty.map(s => (
+                        <button key={s} type="button" onClick={() => onOpenStage(s)}
+                            className="font-semibold underline underline-offset-2 min-h-11">
+                            {c.open} {stageLabel(s, locale)}
+                        </button>
+                    ))}
+                </p>
+            )}
+            {noGoal.length > 0 && (
+                <p className="text-sm text-amber-900 dark:text-amber-200 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span>{xc.stage.alertNoSuccess(noGoal.map(s => stageLabel(s, locale)).join(", "))}</span>
+                    {noGoal.map(s => (
                         <button key={s} type="button" onClick={() => onOpenStage(s)}
                             className="font-semibold underline underline-offset-2 min-h-11">
                             {c.open} {stageLabel(s, locale)}
@@ -617,6 +669,7 @@ export function StageDetail({
 }) {
     const { locale } = useLocale()
     const c = studioCopy(locale)
+    const xc = explainCopy(locale)
     const on = row?.enabled ?? false
     const here = inStage(playbooks, stage)
     const main = here[0] ?? null
@@ -744,13 +797,19 @@ export function StageDetail({
 
                     <section aria-labelledby="st-success" className={`${CARD} p-5 sm:p-6 space-y-3`}>
                         <div>
-                            <h2 id="st-success" className="text-[17px] font-bold text-[var(--color-text)]">{c.stageSuccessTitle}</h2>
+                            <h2 id="st-success" className="text-[17px] font-bold text-[var(--color-text)] inline-flex items-center gap-1.5">{c.stageSuccessTitle}<InfoTip label={xc.about(c.stageSuccessTitle)}>{xc.stage.successTip}</InfoTip></h2>
                             <p className="text-[13px] text-[var(--color-text-secondary)] mt-0.5">{c.stageSuccessSub}</p>
                         </div>
                         <textarea id="st-success-text" aria-labelledby="st-success" rows={3} maxLength={2000} value={success}
                             placeholder={c.stageSuccessPlaceholder}
                             onChange={e => setSuccess(e.target.value)} className={`${INPUT} resize-none`} />
                         {!savedSuccess && <p className="text-[13px] text-[var(--color-text-secondary)]">{c.stageSuccessEmpty}</p>}
+                        {/* D-1171: a playbook's own goal wins over this one. */}
+                        {here.some(p => p.success_criteria?.trim()) && (
+                            <p className="text-[13px] text-[var(--color-text-secondary)]">
+                                {xc.stage.overridden(here.filter(p => p.success_criteria?.trim()).map(p => p.name).join(", "))}
+                            </p>
+                        )}
                         <div className="flex flex-wrap items-center gap-3">
                             <button type="button" className={BTN_SOFT} disabled={busy || success.trim() === savedSuccess}
                                 onClick={async () => { setSuccessMsg(null); if (await upsert({ success_criteria: success })) setSuccessMsg({ text: c.successSaved, err: false }) }}>
@@ -762,7 +821,7 @@ export function StageDetail({
 
                     <section aria-labelledby="st-tone" className={`${CARD} p-5 sm:p-6 space-y-3`}>
                         <div>
-                            <h2 id="st-tone" className="text-[17px] font-bold text-[var(--color-text)]">{c.toneTitle}</h2>
+                            <h2 id="st-tone" className="text-[17px] font-bold text-[var(--color-text)] inline-flex items-center gap-1.5">{c.toneTitle}<InfoTip label={xc.about(c.toneTitle)}>{xc.stage.toneTip}</InfoTip></h2>
                             <p className="text-[13px] text-[var(--color-text-secondary)] mt-0.5">{c.toneSub}</p>
                         </div>
                         <div className="flex flex-wrap gap-2">

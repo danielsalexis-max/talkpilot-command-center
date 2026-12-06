@@ -9,6 +9,8 @@ import { PageSkeleton } from "@/components/homeStates"
 import { SearchBox } from "@/components/SearchBox"
 import { useLocale } from "@/i18n/LocaleProvider"
 import { loadFailedReasons, retryScoring, type FailedReason } from "@/lib/failedCalls"
+import { InfoTip } from "@/components/InfoTip"
+import { explainCopy } from "@/lib/explainCopy"
 
 interface MemberInfo { user_id: string; email: string | null; full_name: string | null }
 
@@ -50,7 +52,8 @@ function excludedWhy(c: Scorecard, t: any): string | undefined {
 
 export default function CallsPage() {
     const router = useRouter()
-    const { t, intl } = useLocale()
+    const { t, intl, locale } = useLocale()
+    const xc = explainCopy(locale)
     const [cards, setCards]     = useState<Scorecard[]>([])
     const [members, setMembers] = useState<MemberInfo[]>([])
     const [loading, setLoading] = useState(true)
@@ -186,8 +189,8 @@ export default function CallsPage() {
                             <th className="px-3 py-3 font-semibold hidden md:table-cell">{t.calls.colDate}</th>
                             <th className="px-3 py-3 font-semibold hidden lg:table-cell">{t.calls.colLength}</th>
                             <th className="px-3 py-3 font-semibold hidden lg:table-cell">{t.calls.colTalk}</th>
-                            <th className="px-3 py-3 font-semibold">{t.common.overall}</th>
-                            <th className="px-3 py-3 font-semibold hidden sm:table-cell">{t.common.adherence}</th>
+                            <th className="px-3 py-3 font-semibold"><span className="inline-flex items-center gap-1">{t.common.overall}<InfoTip label={xc.about(t.common.overall)}>{xc.score.overall}</InfoTip></span></th>
+                            <th className="px-3 py-3 font-semibold hidden sm:table-cell"><span className="inline-flex items-center gap-1">{t.common.adherence}<InfoTip label={xc.about(t.common.adherence)}>{xc.score.adherence}</InfoTip></span></th>
                             <th className="px-3 py-3 font-semibold"></th>
                         </tr>
                     </thead>

@@ -5,6 +5,8 @@ import { supabase } from "@/lib/supabase"
 import { useLocale } from "@/i18n/LocaleProvider"
 import { embedObjections, approvedResponsesFrom, guidanceOf } from "@/lib/orgBrain"
 import { stageLabel, stageCopy, type SalesStage } from "@/lib/salesStages"
+import { InfoTip } from "@/components/InfoTip"
+import { explainCopy } from "@/lib/explainCopy"
 
 /// Stage helpers for the Playbook page (D-733, D-740, D-736).
 ///
@@ -93,7 +95,7 @@ export function StageObjections({ orgId, stage }: { orgId: string; stage: SalesS
     return (
         <div className="space-y-3">
             <div>
-                <h2 className="text-[17px] font-bold text-[var(--color-text)]">{c.objectionsTitle}</h2>
+                <h2 className="text-[17px] font-bold text-[var(--color-text)] inline-flex items-center gap-1.5">{c.objectionsTitle}<InfoTip label={explainCopy(locale).about(c.objectionsTitle)}>{explainCopy(locale).stage.objectionsTip}</InfoTip></h2>
                 {allStage.length > 0 && <p className="text-[13px] text-[var(--color-text-secondary)] mt-0.5">{c.allStageNote(allStage.length)}</p>}
             </div>
             {inStage.length === 0 && <p className="text-sm text-[var(--color-text-secondary)]">{c.objectionsNone}</p>}

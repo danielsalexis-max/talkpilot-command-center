@@ -725,12 +725,6 @@ export const en = {
         pillCritical: "CRITICAL",
         pillTrendingDown: "TRENDING DOWN",
         pillCoaching: "COACHING",
-        kpiHints: {
-            overall: "Average overall score across scored calls, 0–100.",
-            adherence: "How closely calls followed your playbook's stages.",
-            objections: "How well pushback was handled against your approved responses.",
-            accuracy: "Factual claims on calls, verified against your knowledge base.",
-        },
         trendTitle: "Score trend — last 4 weeks",
         recentCalls: "Recent calls",
         allCalls: "All calls →",
@@ -782,9 +776,9 @@ export const en = {
     homeStates: {
         loadingAria: "Loading",
         checks: {
-            playbook: { label: "Add a playbook", hint: "Reps are guided through its stages live and scored against it after." },
-            objections: { label: "Add at least 3 objections", hint: "Write your own or pick from your kit's suggestions, then make the answers yours — the AI hands reps the approved answer while the pushback is still in the air." },
-        knowledge: { label: "Give your coach something to study", hint: "Pricing, objection answers, product docs — live answers and the truth audit are grounded in what you upload here." },
+            playbook: { label: "Add a playbook", hint: "Reps follow its steps live. Calls on a playbook get an adherence score." },
+            objections: { label: "Add at least 3 objections", hint: "Write your own or pick from your kit's suggestions, then make the answers yours. The coach gives reps your answer while the pushback is still in the air, and calls get an objection score." },
+        knowledge: { label: "Give your coach something to study", hint: "Pricing, objection answers, product docs. The coach answers questions on calls from what you upload here." },
             invite: { label: "Invite your first rep", hint: "Coaching only starts existing once somebody is on the other end of a call." },
         },
         required: "Required",
@@ -1235,7 +1229,7 @@ export const en = {
             // good call looks like (organizations.settings.scoring).
             scoring: {
                 title: "Scoring",
-                sub: "Choose which calls get a score.",
+                sub: "Choose which calls get a score. The others are kept, just not graded or counted in averages.",
                 whichCalls: "Which calls get a score",
                 scopeSales: "Only sales calls (recommended default)",
                 scopeAll: "All calls",
@@ -1251,7 +1245,7 @@ export const en = {
                 playbooksLabel: "Also score calls that use these playbooks",
                 noLivePlaybooks: "No live playbooks yet.",
                 skipNoPlaybook: "Don't score calls with no playbook",
-                skipNoPlaybookHint: "Calls where the rep picked No playbook are left out.",
+                skipNoPlaybookHint: "Calls that end with no playbook are left out: the rep picked No playbook, or none was assigned to them.",
                 successWhere: "What a good call looks like is set for each stage of your process and each playbook, because different calls have different goals.",
                 successWhereLink: "Set it in Playbook",
                 customEmpty: "Pick at least one kind of call or one playbook.",
@@ -1308,7 +1302,7 @@ export const en = {
         },
         knowledge: {
             pageTitle: "Knowledge",
-            pageSub: "The documents your coach studies — pricing, battlecards, FAQs, policies. Live answers and the post-call truth audit are grounded in these, not in generic AI knowledge.",
+            pageSub: "The documents your coach studies: pricing, battlecards, FAQs, policies. When a question comes up on a call, the coach answers from these, not from general AI knowledge. They don't change the overall, adherence or objection scores.",
             intakeHeading: "What we understood",
             uploadTitle: "Upload a document",
             uploadSub: "Drop your pricing sheets, case studies, product docs, or battle cards. PDF, Word, PowerPoint, text or captions — we read the file and let you review it before saving. No video: upload its captions instead.",
@@ -1383,7 +1377,7 @@ export const en = {
 
         objections: {
             pageTitle: "Objection library",
-            pageSub: "The pushback your team hears, each with your approved answer. The AI hands the right one to the rep the moment it comes up on a live call, and the scorecard grades how it was handled.",
+            pageSub: "The pushback your team hears, each with your approved answer. On a live call, the coach gives the rep the right answer the moment the pushback comes up.",
             // The company's phrases moved here when the Company voice tab was
             // retired (D-416): same layer of the live prompt as an objection's
             // approved answer, so they belong on the same page.
@@ -1452,7 +1446,7 @@ export const en = {
             adding: "Adding…",
             addObjection: "Add objection",
             savedNotIndexed: "Objection saved, but it couldn't be indexed for live matching yet — use Re-index.",
-            addedIndexed: "Objection added — live coaching can match it now.",
+            addedIndexed: "Objection added. The coach can use it from the next call, and calls that end from now on are graded against your answer.",
             libraryTitle: (n: number) => `Objection library (${n})`,
             searchObjections: "Search objections…",
             disable: "Disable",
@@ -1498,9 +1492,9 @@ export const en = {
             actionEscalate: "Escalate",
             saveChanges: "Save changes",
             createPlaybook: "Create playbook",
-            updated: "Playbook updated.",
+            updated: "Playbook saved. Reps get it on their next call, and calls that end from now on are graded against it.",
             created: "Playbook created.",
-            createdLive: "Playbook created. It's live: reps can use it on their next call.",
+            createdLive: "Playbook created and live. Reps can use it on their next call, and calls on it get an adherence score.",
             statusLive: "Live. Your reps are coached from this on their next call.",
             statusDraft: "Deactivated — reps get generic coaching until another playbook is live.",
             statusArchived: "Archived.",
@@ -1517,7 +1511,7 @@ export const en = {
             statusChip: { active: "Live", draft: "Off (draft)", archived: "Archived" } as Record<string, string>,
             // D-1155: per-playbook success criteria.
             successLabel: "What does success look like on this call?",
-            successHint: "The overall score of calls on this playbook is graded against this. If you leave it empty, the text of its stage is used.",
+            successHint: "The overall score of calls on this playbook is graded against this. If you leave it empty, the text of its stage is used, or general call quality if the stage has none.",
             successPlaceholder: "The customer agrees to a demo date and we know who decides.",
             presetsTitle: "Start from a preset",
             presetsSub: "A ready playbook plus its objection library, in your language. Everything stays editable.",

@@ -11,6 +11,8 @@ import { PageSkeleton, HomeSetupCard, CoachReadingBanner, type SetupState } from
 import { AISetupCard } from "@/components/aiSetupCard"
 import { WeekPlan, type WeekPlanData } from "@/components/weekPlan"
 import { useLocale } from "@/i18n/LocaleProvider"
+import { InfoTip } from "@/components/InfoTip"
+import { explainCopy } from "@/lib/explainCopy"
 import { userError } from "@/lib/userError"
 import {
     countedCards, pickWindow, skillPerRep, lostObjections, callsWithoutNextStep,
@@ -34,7 +36,8 @@ function Delta({ value }: { value: number | null }) {
 
 export default function HomePage() {
     const router = useRouter()
-    const { t, intl } = useLocale()
+    const { t, intl, locale } = useLocale()
+    const xc = explainCopy(locale)
     const [org, setOrg]           = useState<OrgInfo | null>(null)
     const [cards, setCards]       = useState<Scorecard[]>([])
     const [members, setMembers]   = useState<MemberInfo[]>([])
@@ -214,9 +217,9 @@ export default function HomePage() {
     const sessionsPerRepWeek = activeMembers ? Math.round((cards.length / activeMembers / (30 / 7)) * 10) / 10 : 0
 
     const kpis: { label: string; field: keyof Scorecard; hint: string }[] = [
-        { label: t.common.overall,    field: "overall_score",   hint: t.home.kpiHints.overall },
-        { label: t.common.adherence,  field: "adherence_score", hint: t.home.kpiHints.adherence },
-        { label: t.common.objections, field: "objection_score", hint: t.home.kpiHints.objections },
+        { label: t.common.overall,    field: "overall_score",   hint: xc.score.overall },
+        { label: t.common.adherence,  field: "adherence_score", hint: xc.score.adherence },
+        { label: t.common.objections, field: "objection_score", hint: xc.score.objections },
         // Accuracy is hidden until the fact-check verifies real claims (D-917):
         // in live orgs ~99% of claims came back "unverifiable", so the tile was
         // noise at best and an accusation at worst.
@@ -280,12 +283,12 @@ export default function HomePage() {
                     <div className="bg-[var(--color-surface)] rounded-xl border border-[var(--color-border)] p-5 shadow-sm">
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                             {kpis.map(k => (
-                                <div key={k.field} title={k.hint} className="cursor-help">
+                                <div key={k.field}>
                                     <div className="flex items-baseline gap-2">
                                         <span className="font-display text-[28px] font-bold leading-none text-[var(--color-text)]">{avgOf(cards, k.field) ?? "—"}</span>
                                         <Delta value={delta(k.field)} />
                                     </div>
-                                    <p className="text-[13px] text-[var(--color-text-secondary)] mt-1.5">{k.label}</p>
+                                    <p className="text-[13px] text-[var(--color-text-secondary)] mt-1.5 inline-flex items-center gap-1">{k.label}<InfoTip label={xc.about(k.label)}>{k.hint} {xc.score.averages}</InfoTip></p>
                                 </div>
                             ))}
                         </div>

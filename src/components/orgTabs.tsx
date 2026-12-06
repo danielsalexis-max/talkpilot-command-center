@@ -17,7 +17,7 @@ import { SCENE_ART } from "@/lib/sceneArt"
 import { rollUpGuardrails } from "@/lib/guardrails"
 import { PlaybookAssignment, type AssignTarget } from "@/components/playbookAssignment"
 import { ObjectionStageBadge, useEnabledStages } from "@/components/salesStageStrip"
-import { StagePipeline, SetupAlert, SharedCards, PlaybookTable, AddMenu, StageDetail, WebsiteCard, useBrainCounts, studioCopy, type PbLite, type PlaybookView } from "@/components/playbookStudio"
+import { StagePipeline, SetupAlert, HowItWorks, SharedCards, PlaybookTable, AddMenu, StageDetail, WebsiteCard, useBrainCounts, studioCopy, type PbLite, type PlaybookView } from "@/components/playbookStudio"
 import { SALES_STAGES, isSalesStage, stageLabel, stageCopy, type SalesStage } from "@/lib/salesStages"
 import { TeamsSection } from "@/components/teamsSection"
 import { StarterKitPicker } from "@/components/starterKitPicker"
@@ -26,6 +26,8 @@ import { extractTextFromFile, isExtractError, MAX_FILE_BYTES, MAX_TEXT_CHARS, EX
 import { EmailLink } from "@/components/EmailLink"
 import { AISetupCard } from "@/components/aiSetupCard"
 import { useLocale, useT } from "@/i18n/LocaleProvider"
+import { InfoTip } from "@/components/InfoTip"
+import { explainCopy } from "@/lib/explainCopy"
 import { clientLocale, type Dict } from "@/i18n"
 import { userError } from "@/lib/userError"
 import { writeAudit, setPlaybookStatus, playbookStatusAction, createLivePlaybook, restorePlaybook } from "@/lib/orgWrites"
@@ -354,6 +356,7 @@ function reassembleChunks(chunks: { chunk_index: number; content: string }[]): s
 
 export function SettingsTab({ org, onSaved, extra }: { org: OrgInfo; onSaved: () => void; extra?: React.ReactNode }) {
     const t = useT()
+    const xc = explainCopy(useLocale().locale)
     const [name, setName]             = useState(org.name)
     const [visibility, setVisibility] = useState(org.visibility)
     // Rep visibility (D-172): reps seeing the playbook and knowledge titles in
@@ -401,7 +404,7 @@ export function SettingsTab({ org, onSaved, extra }: { org: OrgInfo; onSaved: ()
                 await writeAudit(supabase, org.id, "settings.playbook_policy_changed", null, { from: prevPolicy, to: playbookPolicy })
             if (recordingNotice !== prevNotice)
                 await writeAudit(supabase, org.id, "settings.recording_notice_changed", null, { from: prevNotice, to: recordingNotice })
-            setMsg(t.common.saved); setIsErr(false); onSaved()
+            setMsg(xc.org.saved); setIsErr(false); onSaved()
         }
     }
 
@@ -446,13 +449,15 @@ export function SettingsTab({ org, onSaved, extra }: { org: OrgInfo; onSaved: ()
                         <option value="flagged_moments">{t.tabs.settings.visFlagged}</option>
                         <option value="full_transcripts">{t.tabs.settings.visFull}</option>
                     </select>
-                    <p className="text-xs text-[var(--color-text-secondary)] pt-1">
+                    <p className="text-xs text-[var(--color-text)] pt-1">{xc.org.vis[visibility]}</p>
+                    <p className="text-xs text-[var(--color-text-secondary)]">
                         {t.tabs.settings.visEnforced}
                     </p>
                 </div>
             </Section>
 
             <Section title={s.reps} sub={s.repsSub}>
+                <p className="text-xs text-[var(--color-text-secondary)] -mt-1.5">{xc.org.repsTip}</p>
                 <div className="space-y-2">
                     {([
                         [repPlaybook, setRepPlaybook, t.tabs.settings.playbookVisible],
@@ -478,7 +483,8 @@ export function SettingsTab({ org, onSaved, extra }: { org: OrgInfo; onSaved: ()
                         <option value="enforced">{t.tabs.settings.policyEnforced}</option>
                         <option value="rep_choice">{t.tabs.settings.policyRepChoice}</option>
                     </select>
-                    <p className="text-xs text-[var(--color-text-secondary)] pt-1">
+                    <p className="text-xs text-[var(--color-text)] pt-1">{xc.org.policy[playbookPolicy]}</p>
+                    <p className="text-xs text-[var(--color-text-secondary)]">
                         {t.tabs.settings.playbookPolicyHelp}
                     </p>
                 </div>
@@ -1341,6 +1347,7 @@ function KnowledgeEditor({ doc, body, busy, onCancel, onSave }: {
 
 export function ObjectionsTab({ orgId, org, onSaved }: { orgId: string; org: OrgInfo; onSaved: () => void }) {
     const { t, locale } = useLocale()
+    const xc = explainCopy(locale)
     const [objs, setObjs]                     = useState<ObjRow[]>([])
     const [query, setQuery]                   = useState("")
     const [loading, setLoading]               = useState(true)
@@ -1624,6 +1631,11 @@ export function ObjectionsTab({ orgId, org, onSaved }: { orgId: string; org: Org
             <div>
                 <h3 className="font-display text-[15px] font-bold text-[var(--color-text)]">{t.tabs.objections.pageTitle}</h3>
                 <p className="text-xs text-[var(--color-text-secondary)] mt-0.5 leading-relaxed max-w-xl">{t.tabs.objections.pageSub}</p>
+                {/* D-1171: the same library grades the call afterwards. */}
+                <p className="text-xs text-[var(--color-text-secondary)] mt-1 leading-relaxed max-w-xl inline-flex items-start gap-1">
+                    <span>{xc.objections.graded}</span>
+                    <InfoTip label={xc.about(t.common.objections)}>{xc.score.objections}</InfoTip>
+                </p>
             </div>
             {unindexed > 0 && (
                 <div className="flex items-center justify-between gap-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3">
@@ -1783,7 +1795,9 @@ export function ObjectionsTab({ orgId, org, onSaved }: { orgId: string; org: Org
                         value={guidance} onChange={e => setGuidance(e.target.value)} />
                 </div>
                 <div className="space-y-1 sm:max-w-xs">
-                    <label className="text-xs text-[var(--color-text-secondary)] font-medium">{t.tabs.objections.severity}</label>
+                    <label className="text-xs text-[var(--color-text-secondary)] font-medium inline-flex items-center gap-1">
+                        {t.tabs.objections.severity}<InfoTip label={xc.about(t.tabs.objections.severity)}>{xc.objections.severityTip}</InfoTip>
+                    </label>
                     <select className={INPUT} value={severity} onChange={e => setSeverity(e.target.value)}>
                         <option value="normal">{t.tabs.objections.sevNormal}</option>
                         <option value="critical">{t.tabs.objections.sevCritical}</option>
@@ -1894,6 +1908,7 @@ export function PlaybooksTab({ orgId, stage: openStage, onNavigate }: {
     const { rows: stageRows, reload: reloadStages } = useEnabledStages(orgId)
     const sc = stageCopy(locale)
     const studio = studioCopy(locale)
+    const xc = explainCopy(locale)
     const counts = useBrainCounts(orgId)
     const [showPresets, setShowPresets] = useState(false)
     const [stages, setStages]           = useState<StageForm[]>([{ name: "", description: "", requiredItems: "", guardrails: [] }])
@@ -2286,7 +2301,7 @@ export function PlaybooksTab({ orgId, stage: openStage, onNavigate }: {
                                 <input className={INPUT} placeholder={t.tabs.playbooks.namePlaceholder} value={pbName} onChange={e => setPbName(e.target.value)} />
                             </div>
                             <div className="space-y-1">
-                                <label className="text-xs text-[var(--color-text-secondary)] font-medium">{sc.stageField}</label>
+                                <label className="text-xs text-[var(--color-text-secondary)] font-medium inline-flex items-center gap-1">{sc.stageField}<InfoTip label={xc.about(sc.stageField)}>{xc.editor.stage}</InfoTip></label>
                                 <select className={INPUT} value={salesStage} onChange={e => setSalesStage(e.target.value as SalesStage | "")}>
                                     <option value="">{sc.noStage}</option>
                                     {SALES_STAGES.map(st => {
@@ -2335,7 +2350,7 @@ export function PlaybooksTab({ orgId, stage: openStage, onNavigate }: {
                         <div className="space-y-3">
                             <div className="flex items-end justify-between gap-3">
                                 <div>
-                                    <p className="text-sm font-semibold text-[var(--color-text)]">{studio.stepsTitle} · {stages.length}</p>
+                                    <p className="text-sm font-semibold text-[var(--color-text)] inline-flex items-center gap-1">{studio.stepsTitle} · {stages.length}<InfoTip label={xc.about(studio.stepsTitle)}>{xc.editor.steps}</InfoTip></p>
                                     <p className="text-xs text-[var(--color-text-secondary)]">{studio.stepsSub}</p>
                                 </div>
                                 <button className={BTN_GHOST} onClick={addStage}>{t.tabs.playbooks.addStage}</button>
@@ -2363,13 +2378,13 @@ export function PlaybooksTab({ orgId, stage: openStage, onNavigate }: {
                                     </summary>
                                     <div className="space-y-3 pt-2">
                                     <div className="space-y-1">
-                                        <label className="text-xs text-[var(--color-text-secondary)] font-medium">{t.tabs.playbooks.requiredItems}</label>
+                                        <label className="text-xs text-[var(--color-text-secondary)] font-medium inline-flex items-center gap-1">{t.tabs.playbooks.requiredItems}<InfoTip label={xc.about(t.tabs.playbooks.requiredItems)}>{xc.editor.required}</InfoTip></label>
                                         <textarea className={TEXTAREA} rows={3} placeholder={t.tabs.playbooks.requiredItemsPlaceholder}
                                             value={stage.requiredItems} onChange={e => updateStage(si, { requiredItems: e.target.value })} />
                                     </div>
                                     <div className="space-y-2">
                                         <div className="flex items-center justify-between">
-                                            <label className="text-xs text-[var(--color-text-secondary)] font-medium">{t.tabs.playbooks.guardrails}</label>
+                                            <label className="text-xs text-[var(--color-text-secondary)] font-medium inline-flex items-center gap-1">{t.tabs.playbooks.guardrails}<InfoTip label={xc.about(t.tabs.playbooks.guardrails)}>{xc.editor.guardrails}</InfoTip></label>
                                             <button className={BTN_GHOST} onClick={() => addGuardrail(si)}>{t.tabs.playbooks.addRule}</button>
                                         </div>
                                         {stage.guardrails.map((g, gi) => (
@@ -2480,6 +2495,8 @@ export function PlaybooksTab({ orgId, stage: openStage, onNavigate }: {
                         what applies to every stage, the stages, then the list. */}
                     <SetupAlert playbooks={lite} stageRows={stageRows}
                         onAssign={assignStage} onOpenStage={st => onNavigate({ stage: st })} />
+                    {/* D-1171: what each part below changes, in one place. */}
+                    <HowItWorks defaultOpen={!workspaceReady} />
                     {playbooks.length > 0 && (
                         <BrainAmendCard compact sub={studio.amendShortHint} placeholder={studio.amendShortPlaceholder}
                             busy={pbAmendBusy} msg={pbAmendMsg} isErr={pbAmendErr}

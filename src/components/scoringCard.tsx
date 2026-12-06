@@ -19,7 +19,9 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { supabase } from "@/lib/supabase"
-import { useT } from "@/i18n/LocaleProvider"
+import { useLocale, useT } from "@/i18n/LocaleProvider"
+import { InfoTip } from "@/components/InfoTip"
+import { explainCopy } from "@/lib/explainCopy"
 import { writeAudit } from "@/lib/orgWrites"
 import { userError } from "@/lib/userError"
 
@@ -44,6 +46,7 @@ export function ScoringCard({ orgId, settings, onSaved }: {
 }) {
     const t = useT()
     const c = t.tabs.settings.scoring
+    const xc = explainCopy(useLocale().locale)
     const saved = (settings?.scoring ?? {}) as ScoringSettings
 
     const [scope, setScope] = useState<Scope>(saved.scope === "all" || saved.scope === "custom" ? saved.scope : "sales")
@@ -126,7 +129,9 @@ export function ScoringCard({ orgId, settings, onSaved }: {
             )}
 
             <fieldset className="space-y-2" disabled={disabled}>
-                <legend className="text-xs text-[var(--color-text-secondary)] font-medium mb-1.5">{c.whichCalls}</legend>
+                <legend className="text-xs text-[var(--color-text-secondary)] font-medium mb-1.5 inline-flex items-center gap-1">
+                    {c.whichCalls}<InfoTip label={xc.about(c.whichCalls)}>{xc.scoring.whichTip}</InfoTip>
+                </legend>
                 {([["sales", c.scopeSales], ["all", c.scopeAll], ["custom", c.scopeCustom]] as [Scope, string][]).map(([key, label]) => (
                     <label key={key} className={OPTION}>
                         <input type="radio" name="scoring-scope" value={key} checked={scope === key}
@@ -180,6 +185,10 @@ export function ScoringCard({ orgId, settings, onSaved }: {
                 </label>
                 <p className="text-xs text-[var(--color-text-secondary)] px-1">{c.skipNoPlaybookHint}</p>
             </div>
+
+            {/* D-1171: the floors hold in every scope; say so before a
+                manager wonders why a short call has no score. */}
+            <p className="text-xs text-[var(--color-text-secondary)]">{xc.scoring.floors(t.calls.includeAgain)}</p>
 
             <p className="text-xs text-[var(--color-text-secondary)]">
                 {c.successWhere}{" "}

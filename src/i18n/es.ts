@@ -686,12 +686,6 @@ export const es: Dict = {
         pillCritical: "CRÍTICO",
         pillTrendingDown: "A LA BAJA",
         pillCoaching: "COACHING",
-        kpiHints: {
-            overall: "Promedio general de las llamadas evaluadas, 0–100.",
-            adherence: "Qué tanto siguieron las llamadas las etapas de tu playbook.",
-            objections: "Qué tan bien se manejaron las objeciones frente a tus respuestas aprobadas.",
-            accuracy: "Afirmaciones factuales en llamadas, verificadas contra tu base de conocimiento.",
-        },
         trendTitle: "Tendencia de puntajes — últimas 4 semanas",
         recentCalls: "Llamadas recientes",
         allCalls: "Todas las llamadas →",
@@ -743,9 +737,9 @@ export const es: Dict = {
     homeStates: {
         loadingAria: "Cargando",
         checks: {
-            playbook: { label: "Agrega un playbook", hint: "Los reps son guiados por sus etapas en vivo y evaluados contra él después." },
-            objections: { label: "Agrega al menos 3 objeciones", hint: "Escribe las tuyas o elige de las sugerencias de tu kit y haz tuyas las respuestas — la IA entrega a los reps la respuesta aprobada mientras la objeción sigue en el aire." },
-        knowledge: { label: "Dale a tu coach algo que estudiar", hint: "Precios, respuestas a objeciones, docs de producto — las respuestas en vivo y la auditoría de datos se basan en lo que subas aquí." },
+            playbook: { label: "Agrega un playbook", hint: "Los reps siguen sus pasos en vivo. Las llamadas con playbook reciben puntaje de adherencia." },
+            objections: { label: "Agrega al menos 3 objeciones", hint: "Escribe las tuyas o elige de las sugerencias de tu kit y haz tuyas las respuestas. El coach le da al rep tu respuesta mientras la objeción sigue en el aire, y las llamadas reciben puntaje de objeciones." },
+        knowledge: { label: "Dale a tu coach algo que estudiar", hint: "Precios, respuestas a objeciones, documentos del producto. El coach responde las preguntas en las llamadas con lo que subas aquí." },
             invite: { label: "Invita a tu primer rep", hint: "El coaching solo empieza a existir cuando alguien está del otro lado de una llamada." },
         },
         required: "Requerido",
@@ -1182,7 +1176,7 @@ export const es: Dict = {
             },
             scoring: {
                 title: "Calificación",
-                sub: "Elige qué llamadas reciben puntaje.",
+                sub: "Elige qué llamadas reciben puntaje. Las demás se guardan, pero no se califican ni cuentan en los promedios.",
                 whichCalls: "Qué llamadas reciben puntaje",
                 scopeSales: "Solo llamadas de venta (recomendado)",
                 scopeAll: "Todas las llamadas",
@@ -1198,7 +1192,7 @@ export const es: Dict = {
                 playbooksLabel: "Calificar también las llamadas que usan estos playbooks",
                 noLivePlaybooks: "Todavía no hay playbooks activos.",
                 skipNoPlaybook: "No calificar llamadas sin playbook",
-                skipNoPlaybookHint: "Las llamadas en las que el rep eligió Sin playbook quedan fuera.",
+                skipNoPlaybookHint: "Las llamadas que terminan sin playbook quedan fuera: el rep eligió Sin playbook o no tenía uno asignado.",
                 successWhere: "Cómo se ve una buena llamada se define en cada etapa de tu proceso y en cada playbook, porque cada tipo de llamada tiene su propia meta.",
                 successWhereLink: "Defínelo en Playbook",
                 customEmpty: "Elige al menos un tipo de llamada o un playbook.",
@@ -1252,7 +1246,7 @@ export const es: Dict = {
         },
         knowledge: {
             pageTitle: "Conocimiento",
-            pageSub: "Los documentos que estudia tu coach — precios, battlecards, FAQs, políticas. Las respuestas en vivo y la auditoría de datos post-llamada se basan en esto, no en conocimiento genérico de IA.",
+            pageSub: "Los documentos que estudia tu coach: precios, battlecards, FAQs, políticas. Cuando surge una pregunta en una llamada, el coach responde con estos documentos, no con conocimiento general de IA. No cambian los puntajes general, de adherencia ni de objeciones.",
             intakeHeading: "Lo que entendimos",
             uploadTitle: "Sube un documento",
             uploadSub: "Arrastra tus listas de precios, casos de éxito, documentos de producto o battlecards. PDF, Word, PowerPoint, texto o subtítulos — leemos el archivo y te dejamos revisarlo antes de guardar. Video no: sube sus subtítulos.",
@@ -1327,7 +1321,7 @@ export const es: Dict = {
 
         objections: {
             pageTitle: "Biblioteca de objeciones",
-            pageSub: "Las objeciones que escucha tu equipo, cada una con tu respuesta aprobada. La IA le entrega la correcta al rep en el momento en que aparece en una llamada en vivo, y el scorecard califica cómo se manejó.",
+            pageSub: "Las objeciones que escucha tu equipo, cada una con tu respuesta aprobada. En una llamada en vivo, el coach le da al rep la respuesta correcta en el momento en que aparece la objeción.",
             // Las frases de la empresa llegaron aquí cuando se retiró la
             // pestaña de Voz de la empresa (D-416): viven en la misma capa del
             // prompt en vivo que la respuesta aprobada de una objeción.
@@ -1395,7 +1389,7 @@ export const es: Dict = {
             adding: "Agregando…",
             addObjection: "Agregar objeción",
             savedNotIndexed: "La objeción se guardó, pero aún no se pudo indexar para la detección en vivo — usa Reindexar.",
-            addedIndexed: "Objeción agregada — el coaching en vivo ya puede detectarla.",
+            addedIndexed: "Objeción agregada. El coach puede usarla desde la siguiente llamada, y las llamadas que terminen desde ahora se califican contra tu respuesta.",
             libraryTitle: (n: number) => `Biblioteca de objeciones (${n})`,
             searchObjections: "Buscar objeciones…",
             disable: "Desactivar",
@@ -1441,9 +1435,9 @@ export const es: Dict = {
             actionEscalate: "Escalar",
             saveChanges: "Guardar cambios",
             createPlaybook: "Crear playbook",
-            updated: "Playbook actualizado.",
+            updated: "Playbook guardado. Los reps lo reciben en su siguiente llamada, y las llamadas que terminen desde ahora se califican contra él.",
             created: "Playbook creado.",
-            createdLive: "Playbook creado. Ya está activo: los reps pueden usarlo en su próxima llamada.",
+            createdLive: "Playbook creado y activo. Los reps pueden usarlo en su siguiente llamada, y las llamadas con él reciben puntaje de adherencia.",
             statusLive: "En vivo. Tus reps reciben coaching con este playbook desde su próxima llamada.",
             statusDraft: "Desactivado — los reps reciben coaching genérico hasta que otro playbook esté activo.",
             statusArchived: "Archivado.",
@@ -1458,7 +1452,7 @@ export const es: Dict = {
             restore: "Restaurar",
             statusChip: { active: "En vivo", draft: "Apagado (borrador)", archived: "Archivado" } as Record<string, string>,
             successLabel: "¿Cómo se ve el éxito en esta llamada?",
-            successHint: "El puntaje general de las llamadas con este playbook se califica contra esto. Si lo dejas vacío, se usa el de su etapa.",
+            successHint: "El puntaje general de las llamadas con este playbook se califica contra esto. Si lo dejas vacío, se usa el de su etapa o, si la etapa no tiene, la calidad general de la llamada.",
             successPlaceholder: "El cliente acepta una fecha para la demo y sabemos quién decide.",
             presetsTitle: "Empieza desde un preset",
             presetsSub: "Un playbook listo con su biblioteca de objeciones, en tu idioma. Todo queda editable.",

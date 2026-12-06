@@ -10,7 +10,9 @@ import { AskPanel } from "@/components/AskPanel"
 import { PageSkeleton } from "@/components/homeStates"
 import { MembersTab } from "@/components/orgTabs"
 import { useOrg, OrgBanners } from "@/lib/useOrg"
-import { useT } from "@/i18n/LocaleProvider"
+import { useLocale, useT } from "@/i18n/LocaleProvider"
+import { InfoTip } from "@/components/InfoTip"
+import { explainCopy } from "@/lib/explainCopy"
 import Link from "next/link"
 
 function buildTeamContext(members: TeamStats[], topGrowth: [string, number][]): string {
@@ -83,6 +85,8 @@ function TeamPageInner() {
 
 function PerformanceTab({ onSeeMembers }: { onSeeMembers: () => void }) {
     const t = useT()
+    const { locale } = useLocale()
+    const xc = explainCopy(locale)
     const [members, setMembers]   = useState<TeamStats[]>([])
     const [loading, setLoading]   = useState(true)
     const [sortKey, setSortKey]   = useState<keyof TeamStats>("avg_overall")
@@ -210,7 +214,18 @@ function PerformanceTab({ onSeeMembers }: { onSeeMembers: () => void }) {
         <div className="space-y-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <p className="text-sm text-[var(--color-text-secondary)]">
-                    {t.team.thirtyDayAvg}
+                    {t.team.thirtyDayAvg}{" "}
+                    {/* D-1171: one tip for the four columns; a tip per header
+                        would not fit the fixed column widths. */}
+                    <InfoTip label={xc.about(t.common.overall)}>
+                        <span className="block space-y-1.5">
+                            <span className="block"><b>{t.common.overall}.</b> {xc.score.overall}</span>
+                            <span className="block"><b>{t.common.adherence}.</b> {xc.score.adherence}</span>
+                            <span className="block"><b>{t.common.objections}.</b> {xc.score.objections}</span>
+                            <span className="block"><b>{t.common.accuracy}.</b> {xc.score.accuracy}</span>
+                            <span className="block">{xc.score.averages}</span>
+                        </span>
+                    </InfoTip>
                     {pendingInvites > 0 && (
                         <>{" "}<button onClick={onSeeMembers} className="text-[var(--color-accent-deep)] font-medium hover:underline">
                             {t.team.invitesPending(pendingInvites)}
