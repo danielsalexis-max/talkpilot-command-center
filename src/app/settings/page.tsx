@@ -14,6 +14,7 @@ import { aiSetupCopy } from "@/lib/aiSetup"
 import { hipaaCopy } from "@/lib/hipaaCopy"
 import { HipaaRequestCard } from "@/components/hipaaRequestCard"
 import { ScoringCard } from "@/components/scoringCard"
+import { WeeklyEmailCard } from "@/components/weeklyEmailCard"
 import { PageSkeleton } from "@/components/homeStates"
 import { getSkinPref, setSkinPref, type SkinPref } from "@/lib/skin"
 import { useLocale, useT } from "@/i18n/LocaleProvider"
@@ -133,6 +134,8 @@ function SettingsPageInner() {
             )}
             {/* D-1155: which calls get a score, and what a good call looks like. */}
             {tab === "org" && <ScoringCard orgId={orgId} settings={org.settings} onSaved={reload} />}
+            {/* D-1180: the owner's weekly team email; renders nothing for anyone else. */}
+            {tab === "org" && <WeeklyEmailCard orgId={orgId} />}
             {/* HIPAA mode is a request, not a toggle (D-1141). */}
             {tab === "org" && !hipaa && <HipaaRequestCard orgId={orgId} />}
             {tab === "integrations" && <IntegrationsTab org={org} onSaved={reload} hipaa={hipaa} />}
