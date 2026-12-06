@@ -1240,7 +1240,7 @@ export function registerTalkPilotTools(server: McpServer) {
         const [{ data: org }, { data: stages }, { data: playbooks }, { data: objectionRows }, { data: knowledge }, { data: members }, { count: invites }, { data: me }, { data: tmpl }] = await Promise.all([
             w.sb.from("organizations").select("name, settings").eq("id", m.org_id).maybeSingle(),
             w.sb.from("org_sales_stages").select("stage, enabled, tone").eq("org_id", m.org_id),
-            w.sb.from("org_playbooks").select("id, name, sales_stage, status, methodology, stages, updated_at").eq("org_id", m.org_id).neq("status", "archived"),
+            w.sb.from("org_playbooks").select("id, name, sales_stage, status, methodology, stages, updated_at, success_criteria").eq("org_id", m.org_id).neq("status", "archived"),
             w.sb.from("org_objections").select("id, objection, category, severity, sales_stages, hit_count, updated_at")
                 .eq("org_id", m.org_id).eq("active", true).order("hit_count", { ascending: false }).limit(300),
             w.sb.from("org_knowledge").select("id, title, kind, status, updated_at, created_at").eq("org_id", m.org_id).neq("status", "archived").limit(200),
@@ -1253,7 +1253,7 @@ export function registerTalkPilotTools(server: McpServer) {
         const templatesSet = ((tmpl ?? []) as { tool_group: string; slot: string }[]).map(t => `${t.tool_group}.${t.slot}`)
         const myPrefs = ((me?.preferences ?? {}) as Record<string, string>)
         const aboutMe = (myPrefs.mac_user_context || me?.role_description || "").trim()
-        const pbs = (playbooks ?? []) as { id: string; name: string; sales_stage: string | null; status: string; methodology: string | null; stages: unknown; updated_at: string | null }[]
+        const pbs = (playbooks ?? []) as { id: string; name: string; sales_stage: string | null; status: string; methodology: string | null; stages: unknown; updated_at: string | null; success_criteria?: string | null }[]
         const docs = (knowledge ?? []) as { id: string; title: string; kind: string; status: string; updated_at: string | null; created_at: string | null }[]
         const objs = (objectionRows ?? []) as { id: string; objection: string; category: string | null; severity: string; sales_stages: string[] | null; hit_count: number | null; updated_at: string | null }[]
         const objections = objs.length
@@ -1267,6 +1267,8 @@ export function registerTalkPilotTools(server: McpServer) {
         const isAdmin = ["owner", "admin"].includes(m.role)
         const settings = (org?.settings ?? {}) as Record<string, unknown>
         const profile = (settings.onboarding_profile ?? {}) as Record<string, unknown>
+        // D-1155: which calls get a score and what a good call looks like.
+        const scoring = (settings.scoring ?? {}) as { scope?: string; call_types?: string[]; skip_without_playbook?: boolean; success_criteria?: string }
 
         // D-803: things that are each fine alone but don't fit together. The
         // Home checklist only counts rows, so a workspace can read "ready"
@@ -1314,6 +1316,11 @@ export function registerTalkPilotTools(server: McpServer) {
         // D-824: what reaches the CRM and the client after every call.
         if (templatesSet.length === 0) next.push("Set the team's wording for what TalkPilot sends after a call (CRM note, follow-up email, Slack recap, tasks) with save_templates. Ask the user to paste one real example of each that the team already sends, and turn it into a template; if they have none, write one in their style. Show the previews.")
         if (activeMembers <= 1 && (invites ?? 0) === 0) next.push("The admin invites the team in the Command Center (Team page). You cannot do this.")
+        // D-1155: the score is graded against "what success looks like".
+        if (!scoring.scope) next.push("Ask which calls should get a score: only sales calls (the default), all calls, or chosen call types. A team whose calls are not sales (a clinic front desk, support, onboarding) wants all calls. Save it with set_scoring.")
+        if (!scoring.success_criteria?.trim()) next.push("Write what a good call looks like for this team (one or two sentences, e.g. \"The patient leaves with an appointment and knows what to bring\") and save it with set_scoring. The overall score is graded against it.")
+        const noSuccess = pbs.filter(p => p.status === "active" && !p.success_criteria?.trim())
+        if (noSuccess.length) next.push(`${noSuccess.length === 1 ? "1 live playbook has" : `${noSuccess.length} live playbooks have`} no "what success looks like" (${noSuccess.map(p => `"${p.name}"`).join(", ")}). Draft one for each and save it with set_playbook_success after the user agrees.`)
         if (warnings.length) next.push("Fix or show the user the warnings.")
         await log(w, "get_setup_status", { org: m.org_id })
         return ok({
@@ -1322,12 +1329,14 @@ export function registerTalkPilotTools(server: McpServer) {
             my_role: m.role,
             can_edit_setup: isAdmin,
             team_type: settings.vertical ?? null,
+            scoring: { scope: scoring.scope ?? "sales", call_types: scoring.call_types ?? [], skip_without_playbook: !!scoring.skip_without_playbook, success_criteria: scoring.success_criteria ?? null },
             website: profile.website ?? null,
             sales_stages_on: on.map(s => ({ stage: s.stage, tone: s.tone })),
             all_sales_stages: SALES_STAGES,
             playbooks: pbs.map(p => ({
                 id: p.id, name: p.name, sales_stage: p.sales_stage, status: p.status, methodology: p.methodology,
                 steps: Array.isArray(p.stages) ? (p.stages as { key?: string; name?: string }[]).map((s, n) => ({ number: n + 1, key: s.key ?? null, name: s.name })) : [],
+                success_criteria: p.success_criteria ?? null,
                 updated_at: p.updated_at,
             })),
             active_objections: objections,
@@ -1341,7 +1350,7 @@ export function registerTalkPilotTools(server: McpServer) {
             ready: active >= 1 && objections >= 3 && docs.length >= 1,
             warnings,
             next_steps: next,
-            tools_for_setup: ["get_setup_status", "get_my_context", "update_my_context", "set_company_profile", "read_website", "add_documents", "add_knowledge", "set_sales_stages", "create_playbook", "update_playbook_stage", "save_objections", "archive_items", "get_templates", "save_templates"],
+            tools_for_setup: ["get_setup_status", "get_my_context", "update_my_context", "set_company_profile", "read_website", "add_documents", "add_knowledge", "set_sales_stages", "create_playbook", "update_playbook_stage", "set_playbook_success", "set_scoring", "save_objections", "archive_items", "get_templates", "save_templates"],
             command_center: "https://teams.talkpilot.co",
             note: isAdmin ? undefined : "Only workspace owners and admins can change the setup. This person can read it.",
         })
@@ -1458,6 +1467,68 @@ export function registerTalkPilotTools(server: McpServer) {
         await audit(w, m.org_id, "sales_stages.updated", null, { stages: a.stages.map(s => `${s.stage}:${s.enabled ?? true ? "on" : "off"}`) })
         const { data } = await w.sb.from("org_sales_stages").select("stage, enabled, tone").eq("org_id", m.org_id)
         return ok({ sales_stages: data ?? [] })
+    }))
+
+    server.registerTool("set_scoring", {
+        title: "Choose which calls get a score (Teams admins)",
+        description: "TalkPilot Teams owners and admins: choose which calls get a score and what a good call looks like for the whole workspace (Settings › Scoring in the Command Center). scope: \"sales\" scores only sales calls (the default), \"all\" scores every call, \"custom\" scores the call_types you list. A team whose calls are not sales (a clinic front desk, support, onboarding) wants \"all\". success_criteria is what a good call achieves; the overall score is graded against it, unless the call's playbook has its own (set_playbook_success). Leave a field out to keep it. Show the user first and save only after they agree.",
+        inputSchema: z.object({
+            scope: z.enum(["sales", "all", "custom"]).optional(),
+            call_types: z.array(z.enum(["sales", "service", "internal", "practice", "other"])).max(5).optional().describe("Only for scope \"custom\": the kinds of calls that get a score"),
+            skip_without_playbook: z.boolean().optional().describe("true: calls where the rep picked no playbook are not scored"),
+            success_criteria: z.string().max(2000).optional().describe("What a good call looks like for this team, in the language the team uses on calls. Send an empty string to clear it"),
+        }),
+        annotations: WRITE,
+    }, guarded("set_scoring", async (w, a: { scope?: "sales" | "all" | "custom"; call_types?: string[]; skip_without_playbook?: boolean; success_criteria?: string }) => {
+        const m = await requireTeams(w, "admin")
+        if (typeof m === "string") return fail(m)
+        if (a.scope === "custom" && !(a.call_types?.length)) return fail("With scope \"custom\", list at least one call type in call_types.")
+        // Re-read and merge, like the Command Center's Scoring card, so no other
+        // settings key (vertical, onboarding_profile, integrations...) is lost.
+        const { data: org, error } = await w.sb.from("organizations").select("settings").eq("id", m.org_id).maybeSingle()
+        if (error) return fail(error.message)
+        const current = (org?.settings ?? {}) as Record<string, unknown>
+        const was = (current.scoring ?? {}) as Record<string, unknown>
+        const scoring: Record<string, unknown> = { ...was }
+        if (a.scope !== undefined) scoring.scope = a.scope
+        if (a.call_types !== undefined) scoring.call_types = a.call_types
+        if (a.skip_without_playbook !== undefined) scoring.skip_without_playbook = a.skip_without_playbook
+        if (a.success_criteria !== undefined) {
+            const t = a.success_criteria.trim()
+            if (t) scoring.success_criteria = t
+            else delete scoring.success_criteria
+        }
+        if (!scoring.scope) scoring.scope = "sales"
+        if (scoring.scope !== "custom") scoring.call_types = []
+        const { error: upErr } = await w.sb.from("organizations").update({ settings: { ...current, scoring } }).eq("id", m.org_id)
+        if (upErr) return fail(upErr.message)
+        await log(w, "set_scoring", { org: m.org_id })
+        await audit(w, m.org_id, "settings.scoring_updated", null, { scope: scoring.scope, call_types: scoring.call_types, skip_without_playbook: !!scoring.skip_without_playbook, success_criteria_set: !!scoring.success_criteria })
+        return ok({ scoring, note: "Applies to calls that end from now on." })
+    }))
+
+    server.registerTool("set_playbook_success", {
+        title: "Say what success looks like on a playbook (Teams admins)",
+        description: "TalkPilot Teams owners and admins: write what a good call on this playbook achieves (the playbook editor's \"What does success look like on this call?\"). The overall score of calls on this playbook is graded against it, instead of the workspace's text from set_scoring. One or two plain sentences in the language the team uses on calls, e.g. \"The patient books an appointment and knows what to bring.\" Show the user first and save only after they agree. Send an empty string to clear it.",
+        inputSchema: z.object({
+            playbook_id: z.string().uuid(),
+            success_criteria: z.string().max(2000),
+        }),
+        annotations: WRITE,
+    }, guarded("set_playbook_success", async (w, a: { playbook_id: string; success_criteria: string }) => {
+        const m = await requireTeams(w, "admin")
+        if (typeof m === "string") return fail(m)
+        const { data: pb, error } = await w.sb.from("org_playbooks").select("id, name")
+            .eq("id", a.playbook_id).eq("org_id", m.org_id).maybeSingle()
+        if (error) return fail(error.message)
+        if (!pb) return fail("No playbook with that id in this workspace.")
+        const text = a.success_criteria.trim() || null
+        const { error: upErr } = await w.sb.from("org_playbooks")
+            .update({ success_criteria: text, updated_at: new Date().toISOString() }).eq("id", pb.id)
+        if (upErr) return fail(upErr.message)
+        await log(w, "set_playbook_success", { org: m.org_id, target: a.playbook_id })
+        await audit(w, m.org_id, "playbook.edited", a.playbook_id, { success_criteria_changed: true })
+        return ok({ playbook: pb.name, success_criteria: text })
     }))
 
     server.registerTool("set_company_profile", {

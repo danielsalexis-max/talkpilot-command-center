@@ -11,7 +11,7 @@ export const maxDuration = 60
 const handler = createMcpHandler(
     server => registerTalkPilotTools(server),
     {
-        serverInfo: { name: "TalkPilot", version: "1.6.0" },
+        serverInfo: { name: "TalkPilot", version: "1.7.0" },
         instructions:
             "TalkPilot records and coaches the user's live conversations (sales calls, meetings, interviews). " +
             "Use these tools to read their past conversations (summaries, Deep Dive analysis, transcripts), " +
@@ -32,6 +32,8 @@ const handler = createMcpHandler(
             "get_setup_status lists every playbook, objection and document with its id, plus warnings; point out old or wrong items in the plan and, if the user agrees, " +
             "replace them (add_knowledge with the same title, create_playbook with replace_draft) or take them out of use with archive_items. " +
             "Add the user's files with add_documents, sending their full text. " +
+            "Ask which calls should get a score and what a good call looks like for the team, and save it with set_scoring; a team whose calls are not sales (a clinic front desk, support) wants all calls scored. " +
+            "Give every live playbook its \"what success looks like\" with set_playbook_success (or success_criteria in create_playbook): the overall score is graded against it. " +
             "Set the team's message templates (CRM note, follow-up email, Slack recap, tasks) with get_templates and save_templates, best from a real example the team already sends. If a tool named in get_setup_status's tools_for_setup is missing from your tool list, " +
             "tell the user to disconnect and reconnect the TalkPilot connector instead of working around it.",
     },
