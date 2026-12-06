@@ -8,14 +8,16 @@ import { ScoreRing } from "@/components/ScoreRing"
 import { PageSkeleton } from "@/components/homeStates"
 import { SearchBox } from "@/components/SearchBox"
 import { useLocale } from "@/i18n/LocaleProvider"
+import { loadFailedReasons, retryScoring, type FailedReason } from "@/lib/failedCalls"
 
 interface MemberInfo { user_id: string; email: string | null; full_name: string | null }
 
 // "review" is the old /coaching page folded in (D-615): scored, not excluded,
 // last 30 days, with a breach or adherence under 60 — the calls a manager
 // should actually open. /coaching redirects here with ?filter=review.
-type Filter = "all" | "review" | "breach" | "low" | "top"
-const FILTER_KEYS: Filter[] = ["all", "review", "breach", "low", "top"]
+// D-1169: "failed" is grading that gave up; those calls used to be filtered out.
+type Filter = "all" | "review" | "breach" | "low" | "top" | "failed"
+const FILTER_KEYS: Filter[] = ["all", "review", "breach", "low", "top", "failed"]
 
 function needsReview(c: Scorecard): boolean {
     if (c.status !== "scored" || c.excluded_at) return false
@@ -62,6 +64,8 @@ export default function CallsPage() {
     })
     const [role, setRole]       = useState<string | null>(null)
     const [busy, setBusy]       = useState<string | null>(null)
+    const [failedWhy, setFailedWhy] = useState<Record<string, FailedReason>>({})
+    const [retried, setRetried] = useState<Record<string, "sent" | "error">>({})
 
     // Only an owner or manager may exclude. A rep excluding their own calls is
     // the delete problem wearing a different hat — the worst calls are exactly
@@ -77,6 +81,16 @@ export default function CallsPage() {
         if (!error) await load()
     }
 
+    async function retry(card: Scorecard) {
+        setBusy(card.id)
+        const ok = await retryScoring(card.id)
+        setBusy(null)
+        setRetried(r => ({ ...r, [card.id]: ok ? "sent" : "error" }))
+        // The list query has no `pending` rows, so a reload would drop the call
+        // the manager just retried. Flip it here and say it was sent.
+        if (ok) setCards(cs => cs.map(x => x.id === card.id ? { ...x, status: "pending" } : x))
+    }
+
     useEffect(() => { load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
     async function load() {
@@ -89,8 +103,10 @@ export default function CallsPage() {
                 // `too_short` rows are here on purpose (D-324). A rep whose real
                 // call was auto-excluded needs to be able to see that it was,
                 // and say so — an exclusion nobody can find is a deletion.
+                // D-1169: `failed` too, for the same reason: a call grading gave
+                // up on was invisible, so nobody knew to retry or ask why.
                 supabase.from("session_scorecards").select("*")
-                    .eq("org_id", ctx.org_id).in("status", ["scored", "too_short", "not_scored"])
+                    .eq("org_id", ctx.org_id).in("status", ["scored", "too_short", "not_scored", "failed"])
                     .gte("started_at", new Date(Date.now() - 90 * 86400e3).toISOString())
                     .order("started_at", { ascending: false }).limit(300),
                 supabase.rpc("get_org_members_with_email", { p_org: ctx.org_id }),
@@ -98,6 +114,7 @@ export default function CallsPage() {
             setRole((ctx.member_role as string | null) ?? null)
             setCards((scorecards ?? []) as Scorecard[])
             setMembers((mems ?? []) as MemberInfo[])
+            setFailedWhy(await loadFailedReasons((scorecards ?? []) as Scorecard[]))
         } finally {
             setLoading(false)
         }
@@ -107,12 +124,14 @@ export default function CallsPage() {
     const label = (id: string) => byUser.get(id)?.full_name || byUser.get(id)?.email || t.common.rep
 
     const reviewCount = cards.filter(needsReview).length
+    const failedCount = cards.filter(c => c.status === "failed").length
 
     const filtered = cards.filter(c => {
         if (filter === "review" && !needsReview(c)) return false
         if (filter === "breach" && (c.guardrail_breaches ?? []).length === 0) return false
         if (filter === "low" && !(c.adherence_score != null && c.adherence_score < 60)) return false
         if (filter === "top" && !(c.overall_score != null && c.overall_score >= 80)) return false
+        if (filter === "failed" && c.status !== "failed") return false
         if (query) {
             const hay = `${c.session_title ?? ""} ${label(c.user_id)}`.toLowerCase()
             if (!hay.includes(query.toLowerCase())) return false
@@ -146,6 +165,9 @@ export default function CallsPage() {
                         {t.calls.filters[f]}
                         {f === "review" && reviewCount > 0 && (
                             <span className="ml-1.5 font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-red-50 text-red-700">{reviewCount}</span>
+                        )}
+                        {f === "failed" && failedCount > 0 && (
+                            <span className="ml-1.5 font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700">{failedCount}</span>
                         )}
                     </button>
                 ))}
@@ -219,13 +241,32 @@ export default function CallsPage() {
                                             <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-red-50 text-red-700 whitespace-nowrap">
                                                 {t.calls.nBreaches(c.guardrail_breaches.length)}
                                             </span>}
+                                        {c.status === "failed" && (
+                                            <span title={t.calls.failedWhy[failedWhy[c.id] ?? "unknown"]}
+                                                className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 whitespace-nowrap">
+                                                {retried[c.id] === "error" ? t.calls.retryFailed : t.calls.failed}
+                                            </span>
+                                        )}
+                                        {c.status === "pending" && retried[c.id] === "sent" && (
+                                            <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[var(--color-hover)] text-[var(--color-muted)] whitespace-nowrap">
+                                                {t.calls.retrySent}
+                                            </span>
+                                        )}
                                         {c.excluded_at && (
                                             <span title={excludedWhy(c, t)}
                                                 className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[var(--color-hover)] text-[var(--color-muted)] whitespace-nowrap">
                                                 {excludedLabel(c, t)}
                                             </span>
                                         )}
-                                        {canExclude && (
+                                        {/* No Retry for an empty transcript: grading it again cannot help. */}
+                                        {canExclude && c.status === "failed" && failedWhy[c.id] !== "no_transcript" && (
+                                            <button
+                                                onClick={e => { e.stopPropagation(); retry(c) }}
+                                                disabled={busy === c.id}
+                                                className="text-[11px] text-[var(--color-accent-deep)] underline decoration-dotted underline-offset-2 whitespace-nowrap disabled:opacity-40"
+                                            >{busy === c.id ? t.calls.retrying : t.calls.retry}</button>
+                                        )}
+                                        {canExclude && c.status !== "failed" && (
                                             <button
                                                 onClick={e => { e.stopPropagation(); toggleExcluded(c, !c.excluded_at) }}
                                                 disabled={busy === c.id}

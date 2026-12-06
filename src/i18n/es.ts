@@ -806,6 +806,17 @@ export const es: Dict = {
         systemLostFor: (n: number) => `No captamos a la otra persona durante ${n} min`,
         excludeAction: "No contar esta",
         includeAgain: "Volver a contarla",
+        // D-1169: la calificación se rindió con la llamada (status `failed`).
+        failed: "Falló la calificación",
+        failedWhy: {
+            no_transcript: "No se guardó ninguna palabra de esta llamada, así que no había nada que calificar. Lo más probable es que la transcripción se detuviera durante la llamada.",
+            error: "Algo falló al calificar esta llamada. Reintenta para calificarla de nuevo.",
+            unknown: "La calificación se detuvo antes de terminar. Reintenta para calificarla de nuevo.",
+        } as Record<string, string>,
+        retry: "Reintentar",
+        retrying: "Enviando…",
+        retrySent: "La enviamos a calificar. Vuelve a revisar en un minuto.",
+        retryFailed: "No se pudo reintentar. Inténtalo de nuevo en un minuto.",
         // D-1067: solo owners y admins. El rep conserva su propia copia.
         deleteFromWorkspace: "Borrar del espacio de trabajo",
         deleteConfirm: "¿Borrar esta llamada del espacio de trabajo?\n\nSu scorecard y sus notas de coaching se borran para siempre, y nadie del espacio de trabajo podrá volver a abrirla. No se puede deshacer.\n\nEl rep conserva su propia copia en su Historial de TalkPilot.",
@@ -814,7 +825,7 @@ export const es: Dict = {
         title: "Llamadas",
         sub: "Cada llamada evaluada de la organización, últimos 90 días — cada una abre un scorecard completo.",
         searchPlaceholder: "Buscar llamadas o reps…",
-        filters: { all: "Todas", review: "Por revisar", breach: "Límites infringidos", low: "Adherencia < 60", top: "Mejores llamadas" },
+        filters: { all: "Todas", review: "Por revisar", breach: "Límites infringidos", low: "Adherencia < 60", top: "Mejores llamadas", failed: "Falló la calificación" },
         reviewExplainer: "Llamadas de los últimos 30 días con una infracción de guardrails o adherencia menor a 60 — las que valen tu atención primero.",
         colCall: "Llamada",
         colDate: "Fecha",
@@ -1058,6 +1069,7 @@ export const es: Dict = {
 
     scorecard: {
         excludedHeading: "Esta llamada no cuenta en los promedios del equipo",
+        failedHeading: "Esta llamada no se calificó",
         gradedAgainst: "Contra qué se calificó el puntaje general",
         gradedSource: {
             playbook: "El playbook de esta llamada",

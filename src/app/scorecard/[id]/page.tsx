@@ -17,6 +17,7 @@ import {
 } from "@/lib/vault"
 import { PhiBox, VaultClaims, VaultOverview, VaultStatus, type VaultState } from "@/components/vaultCall"
 import { hipaaCopy } from "@/lib/hipaaCopy"
+import { loadFailedReasons, retryScoring, type FailedReason } from "@/lib/failedCalls"
 
 /// D-929: Home links here with `?at=68-74` (the turn refs the scorer writes)
 /// or `?at=end`, to open the call at the moment it talks about.
@@ -47,6 +48,8 @@ export default function ScorecardPage() {
     const [excluding, setExcluding]   = useState(false)
     const [deleting, setDeleting]     = useState(false)
     const [deleteError, setDeleteError] = useState<string | null>(null)
+    const [failedWhy, setFailedWhy]   = useState<FailedReason>("unknown")
+    const [retryState, setRetryState] = useState<"idle" | "sending" | "sent" | "error">("idle")
     const [sentState, setSentState]   = useState<"ok" | "error" | null>(null)
     const [focus, setFocus]           = useState<Focus | null>(null)
     const [focusFallback, setFocusFallback] = useState(false)
@@ -79,6 +82,16 @@ export default function ScorecardPage() {
         if (!error) await load()
     }
 
+    // D-1169: re-run grading on a `failed` call, through the same RPC as
+    // "Count it again". The row goes back to pending, so say so here.
+    async function retry() {
+        if (!card) return
+        setRetryState("sending")
+        const ok = await retryScoring(card.id)
+        setRetryState(ok ? "sent" : "error")
+        if (ok) setCard({ ...card, status: "pending" })
+    }
+
     // D-1067: deleting the company copy is an owner/admin decision (`delete_team_call`
     // checks the same). The rep keeps their own copy in their personal history.
     const canDelete = role === "owner" || role === "admin"
@@ -108,6 +121,7 @@ export default function ScorecardPage() {
                 .eq("id", id)
                 .single()
             setCard(sc as Scorecard)
+            if (sc?.status === "failed") loadFailedReasons([sc as Scorecard]).then(r => setFailedWhy(r[sc.id] ?? "unknown"))
             if (sc?.session_source === "plus_conversations" && sc.session_id) loadAudio(sc.session_id)
             const { data: ctx } = await supabase.rpc("get_org_context")
             setRole((ctx?.member_role as string | null) ?? null)
@@ -311,7 +325,7 @@ export default function ScorecardPage() {
                 </div>
                 {(canExclude || canDelete) && (
                     <div className="flex flex-col items-end gap-2 flex-shrink-0">
-                        {canExclude && (
+                        {canExclude && card.status !== "failed" && retryState !== "sent" && (
                             <button
                                 onClick={() => toggleExcluded(!card.excluded_at)}
                                 disabled={excluding || deleting}
@@ -329,6 +343,28 @@ export default function ScorecardPage() {
                     </div>
                 )}
             </div>
+
+            {/* D-1169: grading gave up. Say why, and offer Retry unless the
+                transcript is empty (grading it again cannot help). */}
+            {(card.status === "failed" || retryState === "sent") && (
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                        <h3 className="text-sm font-medium text-amber-900">{t.scorecard.failedHeading}</h3>
+                        <p className="text-xs text-amber-800 mt-1">
+                            {retryState === "sent" ? t.calls.retrySent
+                                : retryState === "error" ? t.calls.retryFailed
+                                : t.calls.failedWhy[failedWhy]}
+                        </p>
+                    </div>
+                    {canExclude && card.status === "failed" && failedWhy !== "no_transcript" && (
+                        <button
+                            onClick={retry}
+                            disabled={retryState === "sending"}
+                            className="px-3 py-1.5 text-xs font-medium text-amber-900 bg-white border border-amber-300 rounded-lg hover:bg-amber-100 transition-colors disabled:opacity-40 whitespace-nowrap"
+                        >{retryState === "sending" ? t.calls.retrying : t.calls.retry}</button>
+                    )}
+                </div>
+            )}
 
             {/* Out of the averages, and saying so before the tiles are read. */}
             {card.excluded_at && (

@@ -849,6 +849,17 @@ export const en = {
         systemLostFor: (n: number) => `The other side wasn't captured for ${n} min`,
         excludeAction: "Don't count this",
         includeAgain: "Count it again",
+        // D-1169: grading gave up on the call (status `failed`).
+        failed: "Grading failed",
+        failedWhy: {
+            no_transcript: "No words were saved for this call, so there was nothing to grade. Transcription likely stopped during the call.",
+            error: "Something went wrong while grading this call. Retry to grade it again.",
+            unknown: "Grading stopped before it finished. Retry to grade it again.",
+        } as Record<string, string>,
+        retry: "Retry",
+        retrying: "Sending…",
+        retrySent: "Sent for grading. Check back in a minute.",
+        retryFailed: "Couldn't retry. Try again in a minute.",
         // D-1067: owners and admins only. The rep keeps their own copy.
         deleteFromWorkspace: "Delete from workspace",
         deleteConfirm: "Delete this call from the workspace?\n\nIts scorecard and coaching notes are deleted for good, and no one in the workspace can open it again. This can't be undone.\n\nThe rep keeps their own copy in their TalkPilot history.",
@@ -857,7 +868,7 @@ export const en = {
         title: "Calls",
         sub: "Every scored call across the org, last 90 days — each one opens a full scorecard.",
         searchPlaceholder: "Search calls or reps…",
-        filters: { all: "All", review: "Needs review", breach: "Guardrail breaches", low: "Adherence < 60", top: "Top calls" },
+        filters: { all: "All", review: "Needs review", breach: "Guardrail breaches", low: "Adherence < 60", top: "Top calls", failed: "Grading failed" },
         reviewExplainer: "Calls from the last 30 days with a guardrail breach or adherence under 60 — the ones worth your eyes first.",
         colCall: "Call",
         colDate: "Date",
@@ -1101,6 +1112,7 @@ export const en = {
 
     scorecard: {
         excludedHeading: "This call isn't counted in the team's averages",
+        failedHeading: "This call wasn't graded",
         // D-1155: which success criteria graded the overall score.
         gradedAgainst: "What the overall score was graded against",
         gradedSource: {
