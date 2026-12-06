@@ -849,7 +849,7 @@ export const en = {
         systemLostFor: (n: number) => `The other side wasn't captured for ${n} min`,
         excludeAction: "Don't count this",
         includeAgain: "Count it again",
-        // D-1169: grading gave up on the call (status `failed`).
+        // D-1170: grading gave up on the call (status `failed`).
         failed: "Grading failed",
         failedWhy: {
             no_transcript: "No words were saved for this call, so there was nothing to grade. Transcription likely stopped during the call.",

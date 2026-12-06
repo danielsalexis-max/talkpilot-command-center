@@ -15,7 +15,7 @@ interface MemberInfo { user_id: string; email: string | null; full_name: string 
 // "review" is the old /coaching page folded in (D-615): scored, not excluded,
 // last 30 days, with a breach or adherence under 60 — the calls a manager
 // should actually open. /coaching redirects here with ?filter=review.
-// D-1169: "failed" is grading that gave up; those calls used to be filtered out.
+// D-1170: "failed" is grading that gave up; those calls used to be filtered out.
 type Filter = "all" | "review" | "breach" | "low" | "top" | "failed"
 const FILTER_KEYS: Filter[] = ["all", "review", "breach", "low", "top", "failed"]
 
@@ -103,7 +103,7 @@ export default function CallsPage() {
                 // `too_short` rows are here on purpose (D-324). A rep whose real
                 // call was auto-excluded needs to be able to see that it was,
                 // and say so — an exclusion nobody can find is a deletion.
-                // D-1169: `failed` too, for the same reason: a call grading gave
+                // D-1170: `failed` too, for the same reason: a call grading gave
                 // up on was invisible, so nobody knew to retry or ask why.
                 supabase.from("session_scorecards").select("*")
                     .eq("org_id", ctx.org_id).in("status", ["scored", "too_short", "not_scored", "failed"])

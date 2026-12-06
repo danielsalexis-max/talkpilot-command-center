@@ -806,7 +806,7 @@ export const es: Dict = {
         systemLostFor: (n: number) => `No captamos a la otra persona durante ${n} min`,
         excludeAction: "No contar esta",
         includeAgain: "Volver a contarla",
-        // D-1169: la calificación se rindió con la llamada (status `failed`).
+        // D-1170: la calificación se rindió con la llamada (status `failed`).
         failed: "Falló la calificación",
         failedWhy: {
             no_transcript: "No se guardó ninguna palabra de esta llamada, así que no había nada que calificar. Lo más probable es que la transcripción se detuviera durante la llamada.",

@@ -82,7 +82,7 @@ export default function ScorecardPage() {
         if (!error) await load()
     }
 
-    // D-1169: re-run grading on a `failed` call, through the same RPC as
+    // D-1170: re-run grading on a `failed` call, through the same RPC as
     // "Count it again". The row goes back to pending, so say so here.
     async function retry() {
         if (!card) return
@@ -344,7 +344,7 @@ export default function ScorecardPage() {
                 )}
             </div>
 
-            {/* D-1169: grading gave up. Say why, and offer Retry unless the
+            {/* D-1170: grading gave up. Say why, and offer Retry unless the
                 transcript is empty (grading it again cannot help). */}
             {(card.status === "failed" || retryState === "sent") && (
                 <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-wrap items-start justify-between gap-3">

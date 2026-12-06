@@ -1,6 +1,6 @@
 import { supabase, type Scorecard } from "@/lib/supabase"
 
-/// D-1169: why a call ended `failed` (grading gave up). The grader writes the
+/// D-1170: why a call ended `failed` (grading gave up). The grader writes the
 /// error to `org_audit_log` (action `scorecard.failed`), which only owners and
 /// admins can read. Managers get no row back, so their reason stays "unknown"
 /// and they see the generic copy.
