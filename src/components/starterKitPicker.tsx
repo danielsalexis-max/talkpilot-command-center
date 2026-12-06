@@ -104,8 +104,8 @@ export function StarterKitPicker({
                         ))}
                     </div>
 
-                    {/* Applying never silently replaces a live playbook: applyStarterKit
-                        lands as a draft when one is already active. */}
+                    {/* D-1156: a preset is live as soon as it is added, next to any
+                        playbook already live; nothing in use is switched off. */}
                     <p className="text-xs text-[var(--color-text-secondary)]">{t.tabs.playbooks.presetNote}</p>
                     {msg && <p className={`text-xs ${isErr ? "text-red-600" : "text-emerald-600"}`}>{msg}</p>}
                 </div>

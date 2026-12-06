@@ -344,6 +344,19 @@ export default function ScorecardPage() {
                 </div>
             )}
 
+            {/* D-1155: what the overall score was graded against, so the number
+                still makes sense after someone edits the text. */}
+            {card.status === "scored" && card.success_criteria_source && (
+                <details className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-3 text-xs">
+                    <summary className="cursor-pointer text-[var(--color-text-secondary)] font-medium">
+                        {t.scorecard.gradedAgainst}: <span className="text-[var(--color-text)]">{t.scorecard.gradedSource[card.success_criteria_source] ?? card.success_criteria_source}</span>
+                    </summary>
+                    {card.success_criteria?.trim() && (
+                        <p className="mt-2 text-[var(--color-text-secondary)] whitespace-pre-line">{card.success_criteria.trim()}</p>
+                    )}
+                </details>
+            )}
+
             {/* Score tiles */}
             {/* Accuracy is hidden until the fact-check verifies real claims (D-917). */}
             <div className="grid grid-cols-3 gap-3 sm:gap-4">

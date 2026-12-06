@@ -28,7 +28,7 @@ import { AISetupCard } from "@/components/aiSetupCard"
 import { useLocale, useT } from "@/i18n/LocaleProvider"
 import { clientLocale, type Dict } from "@/i18n"
 import { userError } from "@/lib/userError"
-import { writeAudit, setPlaybookStatus, playbookStatusAction } from "@/lib/orgWrites"
+import { writeAudit, setPlaybookStatus, playbookStatusAction, createLivePlaybook, restorePlaybook } from "@/lib/orgWrites"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -47,7 +47,7 @@ export interface OrgInfo {
 interface KbRow    { id: string; title: string; kind: string; status: string; summary: string | null; intake_receipt: string | null; created_at: string; team_id: string | null; user_id: string | null }
 interface ObjRow   { id: string; objection: string; response_guidance: string | null; approved_responses: { text?: string }[] | null; severity: string; active: boolean; variants: string[] | null; source: string | null; team_id: string | null; user_id: string | null; sales_stages?: string[] | null }
 interface PbStage  { key?: string; name: string; description: string; required?: string[]; required_items: string[]; guardrail_rules: Array<{type: string; keyword: string; action: string}> }
-interface PbRow    { id: string; name: string; methodology: string | null; call_type: string | null; sales_stage: string | null; status: string; version: number; stages: PbStage[]; created_at: string }
+interface PbRow    { id: string; name: string; methodology: string | null; call_type: string | null; sales_stage: string | null; status: string; version: number; stages: PbStage[]; created_at: string; success_criteria?: string | null }
 interface MemberRow { user_id: string; email: string | null; role: string; status: string; joined_at: string; playbook_policy?: string | null; uses_seat?: boolean }
 interface InviteRow { id: string; email: string; role: string; accepted_at: string | null; expires_at: string; revoked_at: string | null; uses_seat?: boolean }
 interface TeamRow  { id: string; name: string }
@@ -1888,6 +1888,9 @@ export function PlaybooksTab({ orgId, stage: openStage, onNavigate }: {
     // The sales stage this playbook is the script for (D-740). Replaces the
     // free-text call type (D-307) as the organizing field; "" = no stage.
     const [salesStage, setSalesStage] = useState<SalesStage | "">("")
+    // D-1155: what a good call on this playbook achieves. The grader judges
+    // the overall score against it first, before the workspace default.
+    const [successCriteria, setSuccessCriteria] = useState("")
     const { rows: stageRows, reload: reloadStages } = useEnabledStages(orgId)
     const sc = stageCopy(locale)
     const studio = studioCopy(locale)
@@ -1966,7 +1969,7 @@ export function PlaybooksTab({ orgId, stage: openStage, onNavigate }: {
     const load = useCallback(async () => {
         const [{ data }, { data: teamRows }, { data: memberRows }, { data: orgRow }] = await Promise.all([
             supabase.from("org_playbooks")
-                .select("id, name, methodology, call_type, sales_stage, status, version, stages, created_at")
+                .select("id, name, methodology, call_type, sales_stage, status, version, stages, created_at, success_criteria")
                 .eq("org_id", orgId).order("created_at", { ascending: false }),
             supabase.from("org_teams").select("id, name").eq("org_id", orgId).order("name"),
             supabase.rpc("get_org_members_with_email", { p_org: orgId }),
@@ -2056,6 +2059,7 @@ export function PlaybooksTab({ orgId, stage: openStage, onNavigate }: {
         setPbName(p.name)
         setMethodology(p.methodology ?? "custom")
         setSalesStage(isSalesStage(p.sales_stage) ? p.sales_stage : "")
+        setSuccessCriteria(p.success_criteria ?? "")
         setStages((p.stages ?? []).map(st => ({
             name: st.name ?? "",
             description: st.description ?? "",
@@ -2094,32 +2098,43 @@ export function PlaybooksTab({ orgId, stage: openStage, onNavigate }: {
         // Editing updates in place and bumps the version; the status is kept, so
         // editing the live playbook stays live — reps see the change on their
         // next call, which is the point of editing it.
-        const { error } = editingId
-            ? await supabase.from("org_playbooks").update({
+        // D-1156: a new playbook is live at once, for the whole workspace.
+        const success = successCriteria.trim().slice(0, 2000) || null
+        let error: string | null = null
+        let newId: string | null = null
+        if (editingId) {
+            const r = await supabase.from("org_playbooks").update({
                 name: pbName.trim(), methodology, sales_stage: salesStage || null,
                 stages: stagesJson,
                 guardrails: guardrailsJson,
+                success_criteria: success,
                 version: (playbooks.find(p => p.id === editingId)?.version ?? 0) + 1,
             }).eq("id", editingId)
-            : await supabase.from("org_playbooks").insert({
-                org_id: orgId, name: pbName.trim(), methodology,
+            error = r.error?.message ?? null
+        } else {
+            const r = await createLivePlaybook(supabase, orgId, {
+                name: pbName.trim(), methodology,
                 sales_stage: salesStage || null, stages: stagesJson,
-                guardrails: guardrailsJson, status: "draft", version: 1
+                guardrails: guardrailsJson, success_criteria: success,
             })
+            error = r.id ? null : r.error
+            newId = r.id
+        }
         setSaving(false)
-        if (error) { setMsg(humanError(error.message, t.tabs.doingSaveThat, t)); setIsErr(true) }
+        if (error) { setMsg(humanError(error, t.tabs.doingSaveThat, t)); setIsErr(true) }
         else {
             if (editingId) {
                 const before = playbooks.find(p => p.id === editingId)
                 await writeAudit(supabase, orgId, "playbook.edited", editingId, {
                     name: pbName.trim(), version: (before?.version ?? 0) + 1, steps: stagesJson.length,
                     ...(before && (before.sales_stage ?? null) !== (salesStage || null) ? { sales_stage: salesStage || null } : {}),
+                    ...(before && (before.success_criteria ?? null) !== success ? { success_criteria_changed: true } : {}),
                 })
             } else {
-                await writeAudit(supabase, orgId, "playbook.created", null, { name: pbName.trim(), status: "draft", steps: stagesJson.length })
+                await writeAudit(supabase, orgId, "playbook.created", newId, { name: pbName.trim(), status: "active", applies_to: "workspace", steps: stagesJson.length })
             }
-            setMsg(editingId ? t.tabs.playbooks.updated : t.tabs.playbooks.created); setIsErr(false)
-            setPbName(""); setMethodology("custom"); setSalesStage("")
+            setMsg(editingId ? t.tabs.playbooks.updated : t.tabs.playbooks.createdLive); setIsErr(false)
+            setPbName(""); setMethodology("custom"); setSalesStage(""); setSuccessCriteria("")
             setStages([{ name: "", description: "", requiredItems: "", guardrails: [] }])
             setCreating(false); setEditingId(null); setExtractMsg(null); await load()
         }
@@ -2128,9 +2143,13 @@ export function PlaybooksTab({ orgId, stage: openStage, onNavigate }: {
     async function setStatus(id: string, status: "draft" | "active" | "archived") {
         // Shared with the MCP's activate/deactivate_playbook (D-1049): activating
         // an unassigned playbook demotes the other unassigned ones, because the
-        // workspace default must stay unique (D-192).
+        // workspace default must stay unique (D-192). Restoring an archived one
+        // (D-1156) gives it the whole-workspace assignment first if it has none,
+        // so it comes back live without demoting anything.
         const before = playbooks.find(p => p.id === id)
-        const r = await setPlaybookStatus(supabase, orgId, id, status)
+        const r = before?.status === "archived" && status === "active"
+            ? await restorePlaybook(supabase, orgId, id)
+            : await setPlaybookStatus(supabase, orgId, id, status)
         if (r.error) { setMsg(humanError(r.error, t.tabs.doingSaveThat, t)); setIsErr(true); return }
         await writeAudit(supabase, orgId, playbookStatusAction(status), id, { name: before?.name ?? null, from: before?.status ?? null })
         for (const d of r.demoted) await writeAudit(supabase, orgId, "playbook.deactivated", d, { reason: "replaced_as_default", by_playbook: id })
@@ -2160,7 +2179,7 @@ export function PlaybooksTab({ orgId, stage: openStage, onNavigate }: {
 
     function resetEditor() {
         setCreating(false); setEditingId(null)
-        setPbName(""); setMethodology("custom"); setSalesStage("")
+        setPbName(""); setMethodology("custom"); setSalesStage(""); setSuccessCriteria("")
         setStages([{ name: "", description: "", requiredItems: "", guardrails: [] }])
         setExtractMsg(null); setAiText(""); setAiFocus(false)
     }
@@ -2372,6 +2391,15 @@ export function PlaybooksTab({ orgId, stage: openStage, onNavigate }: {
                             ))}
                         </div>
 
+                        {/* D-1155: graded against this first, then the workspace default. */}
+                        <div className="space-y-1">
+                            <label htmlFor="pb-success" className="text-sm font-semibold text-[var(--color-text)]">{t.tabs.playbooks.successLabel}</label>
+                            <p className="text-xs text-[var(--color-text-secondary)]">{t.tabs.playbooks.successHint}</p>
+                            <textarea id="pb-success" className={TEXTAREA} rows={3} maxLength={2000}
+                                placeholder={t.tabs.playbooks.successPlaceholder}
+                                value={successCriteria} onChange={e => setSuccessCriteria(e.target.value)} />
+                        </div>
+
                         <div className="flex items-center gap-3">
                             <button className={BTN_PRIMARY} onClick={savePlaybook} disabled={saving || !pbName.trim()}>
                                 {saving ? t.common.saving : editingId ? t.tabs.playbooks.saveChanges : t.tabs.playbooks.createPlaybook}
@@ -2476,12 +2504,12 @@ export function PlaybooksTab({ orgId, stage: openStage, onNavigate }: {
                     <StagePipeline stageRows={stageRows} playbooks={lite}
                         onOpen={st => onNavigate({ stage: st })} onToggle={toggleStage} />
                     <PlaybookTable playbooks={lite}
-                        statusLabel={st => t.data.statuses[st] ?? st}
+                        statusLabel={st => t.tabs.playbooks.statusChip[st] ?? st}
                         onEdit={p => { const full = playbooks.find(x => x.id === p.id); if (full) startEdit(full) }}
                         onStatus={setStatus} onDelete={deletePlaybook}
                         onOpenStage={st => onNavigate({ stage: st })}
                         labels={{
-                            edit: t.common.edit, activate: t.tabs.playbooks.activate, deactivate: t.tabs.playbooks.deactivate,
+                            edit: t.common.edit, turnOn: t.tabs.playbooks.turnOn, restore: t.tabs.playbooks.restore,
                             archive: t.tabs.playbooks.archive, delete: t.common.delete, empty: t.tabs.playbooks.noPlaybooks,
                         }} />
                 </>
@@ -3884,7 +3912,7 @@ export function TeamDNATab({ orgId, org, onApplied }: { orgId: string; org: OrgI
     }, [orgId])
 
     /// What the apply drawer has to say before anything is applied: whether a
-    /// playbook is already active (then this one lands as a draft) and which
+    /// playbook is already active and which
     /// objections already exist (those are skipped, not duplicated).
     async function openApply() {
         setShowApply(v => !v); setApplyDone("")
@@ -4198,19 +4226,13 @@ export function TeamDNATab({ orgId, org, onApplied }: { orgId: string; org: OrgI
         if (!dnaResult || selFlow.size === 0) return
         setApplyingFlow(true)
         try {
-            // Never demote what's already active: under D-192 scoping an org
-            // can have correctly-scoped team playbooks live, and a blanket
-            // "active → draft" here silently un-assigned all of them. Mirror
-            // applyStarterKit instead — land as draft when anything is active,
-            // active only into an empty slot — and say where it landed.
-            const { data: activeExisting } = await supabase.from("org_playbooks")
-                .select("id").eq("org_id", orgId).eq("status", "active").limit(1)
-            const status = (activeExisting?.length ?? 0) > 0 ? "draft" : "active"
-            await supabase.from("org_playbooks").insert({
-                org_id: orgId,
-                name: `${currentExpertKey || "Expert"} Playbook (Team DNA)`,
+            // D-1156: playbooks are live when created. It gets the whole
+            // workspace as its assignment, so it never takes the "workspace
+            // default" slot and never demotes a playbook already in use.
+            const flowName = `${currentExpertKey || "Expert"} Playbook (Team DNA)`
+            const { id: flowId, error } = await createLivePlaybook(supabase, orgId, {
+                name: flowName,
                 methodology: dnaResult.conversation_flow.methodology_guess,
-                status, version: 1,
                 // Same stage shape the coach reads (required / talking_points /
                 // exit_criteria). The old `required_items` key was silently
                 // dropped on the way into the prompt.
@@ -4223,7 +4245,8 @@ export function TeamDNATab({ orgId, org, onApplied }: { orgId: string; org: OrgI
                     exit_criteria: "",
                 })),
             })
-            setFlowLanded(status)
+            if (flowId) await writeAudit(supabase, orgId, "playbook.created", flowId, { name: flowName, status: "active", applies_to: "workspace", source: "team_dna" })
+            if (!error) setFlowLanded("active")
             await persistApplied("flow")
         } finally { setApplyingFlow(false) }
     }
@@ -4383,7 +4406,7 @@ export function TeamDNATab({ orgId, org, onApplied }: { orgId: string; org: OrgI
         const others = profiles.filter(p => p.expert_name !== currentExpertKey)
         const applyOptions: ApplyOption[] = [
             { key: "flow", label: t.tabs.dna.applyPlaybookOpt(profileName, selFlow.size), applied: appliedSections.has("flow"), disabled: selFlow.size === 0,
-              note: hasActivePlaybook === null ? undefined : hasActivePlaybook ? t.tabs.dna.applyPlaybookDraft : t.tabs.dna.applyPlaybookActive },
+              note: t.tabs.dna.applyPlaybookLive },
             { key: "objections", label: t.tabs.dna.applyObjectionsOpt(selObjections.size), applied: appliedSections.has("objections"), disabled: selObjections.size === 0,
               note: dupes > 0 ? t.tabs.dna.applyObjDupes(dupes) : undefined },
             { key: "phrases", label: t.tabs.dna.applyPhrasesOpt(selPower.size, selAvoid.size), applied: appliedSections.has("phrases"), disabled: selPower.size + selAvoid.size === 0 },

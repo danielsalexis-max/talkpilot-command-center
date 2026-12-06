@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase"
 import { approvedResponsesFrom, embedObjections } from "@/lib/orgBrain"
 import { rollUpGuardrails } from "@/lib/guardrails"
+import { createLivePlaybook, writeAudit } from "@/lib/orgWrites"
 import type { Locale } from "@/i18n"
 
 /// Starter coaching kits for /start (D-163): one click gives a brand-new org
@@ -562,10 +563,10 @@ export function starterKitsFor(locale: Locale): StarterKit[] {
     return STARTER_KITS_BY_LOCALE[locale] ?? STARTER_KITS_EN
 }
 
-/// Applies a kit: inserts the PLAYBOOK only. A brand-new org gets it ACTIVE
-/// immediately; if an active playbook already exists (the owner went back and
-/// picked a second kit), it lands as a DRAFT so two playbooks are never
-/// active at once. Returns an error or null.
+/// Applies a kit: inserts the PLAYBOOK only. It is live at once with the
+/// whole workspace as its assignment (D-1156), also when the workspace already
+/// has live playbooks: reps then pick one per call, and nothing already in use
+/// is switched off. Returns an error or null.
 ///
 /// The kit's objections are deliberately NOT seeded here (D-627 — they used
 /// to be): a playbook is structure, but objection answers are the org's
@@ -573,22 +574,17 @@ export function starterKitsFor(locale: Locale): StarterKit[] {
 /// handle objections. They surface instead as pick-what-you-want suggestions
 /// in the Objections tab (`addStarterObjections` below).
 export async function applyStarterKit(orgId: string, kit: StarterKit): Promise<string | null> {
-    const { data: activeExisting } = await supabase.from("org_playbooks")
-        .select("id").eq("org_id", orgId).eq("status", "active").limit(1)
-    const status = (activeExisting?.length ?? 0) > 0 ? "draft" : "active"
-
-    const { error: pbErr } = await supabase.from("org_playbooks").insert({
-        org_id: orgId,
+    const { id, error } = await createLivePlaybook(supabase, orgId, {
         name: kit.title,
         methodology: kit.methodology,
         stages: kit.stages,
         // Top-level runtime shape — without it the kit's guardrails reach
         // neither the live coach nor the scorecard grader (D-181).
         guardrails: rollUpGuardrails(kit.stages, kit.lang),
-        status,
-        version: 1,
     })
-    return pbErr ? pbErr.message : null
+    if (!id) return error
+    await writeAudit(supabase, orgId, "playbook.created", id, { name: kit.title, status: "active", applies_to: "workspace", source: "starter_kit" })
+    return null
 }
 
 /// Insert the kit objections the admin PICKED (D-627). Dedupes by text so
