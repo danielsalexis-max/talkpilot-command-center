@@ -99,7 +99,7 @@ export function IntegrationsTab({ org, onSaved, hipaa = false }: { org: OrgLite;
                                     <ToolIcon tool={p.icon} />
                                 </span>
                                 <span className="min-w-0 flex-1 text-sm font-medium text-[var(--color-text)] truncate">{p.name}</span>
-                                <span className={`shrink-0 text-xs ${n > 0 ? "text-emerald-700 dark:text-emerald-400 font-semibold" : "text-[var(--color-muted)]"}`}>
+                                <span className={`shrink-0 text-xs ${n > 0 ? "text-emerald-700 font-semibold" : "text-[var(--color-muted)]"}`}>
                                     {counts === null ? "…" : n > 0 ? t.tabs.settings.integrationsConnected(n) : c.notConnected}
                                 </span>
                             </li>

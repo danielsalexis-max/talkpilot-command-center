@@ -241,7 +241,7 @@ export function PhoneSystemCard({ orgId, hipaa }: { orgId: string; hipaa: boolea
                         : choice === "other" ? <p>{c.providerOtherSoon}</p>
                         : !provider ? <p>{c.providerSoon(choice.slice(5))}</p>
                         : current ? <>
-                            <p className="text-sm text-emerald-700 dark:text-emerald-400 font-semibold">{c.connectedSince(fmt(current.created_at))}</p>
+                            <p className="text-sm text-emerald-700 font-semibold">{c.connectedSince(fmt(current.created_at))}</p>
                             <p>{current.last_event_at ? c.lastEvent(fmt(current.last_event_at)) : c.noEventsYet}</p>
                             {current.target === "vault" && <p>{c.targetVault}</p>}
                         </> : <p>{c.notConnected}</p>}

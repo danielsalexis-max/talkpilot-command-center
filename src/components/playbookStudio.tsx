@@ -416,12 +416,12 @@ export function SetupAlert({ playbooks, stageRows, onAssign, onOpenStage }: {
     const xc = explainCopy(locale)
     if (unassigned.length === 0 && empty.length === 0 && noGoal.length === 0) return null
     return (
-        <section aria-labelledby="pb-fix" className="rounded-[14px] border border-amber-200 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800/60 p-4 sm:p-5 space-y-3">
+        <section aria-labelledby="pb-fix" className="rounded-[14px] border border-amber-200 bg-amber-50 p-4 sm:p-5 space-y-3">
             {unassigned.length > 0 && (
                 <div className="space-y-2.5">
                     <div>
-                        <h2 id="pb-fix" className="text-[15px] font-bold text-amber-900 dark:text-amber-200">{c.alertUnassigned(unassigned.length)}</h2>
-                        <p className="text-sm text-amber-800 dark:text-amber-300/90">{c.alertUnassignedSub}</p>
+                        <h2 id="pb-fix" className="text-[15px] font-bold text-amber-900">{c.alertUnassigned(unassigned.length)}</h2>
+                        <p className="text-sm text-amber-800">{c.alertUnassignedSub}</p>
                     </div>
                     <ul className="space-y-2">
                         {unassigned.map(p => (
@@ -440,7 +440,7 @@ export function SetupAlert({ playbooks, stageRows, onAssign, onOpenStage }: {
                 </div>
             )}
             {empty.length > 0 && (
-                <p className="text-sm text-amber-900 dark:text-amber-200 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <p className="text-sm text-amber-900 flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span>{c.alertEmpty(empty.map(s => stageLabel(s, locale)).join(", "))}</span>
                     {empty.map(s => (
                         <button key={s} type="button" onClick={() => onOpenStage(s)}
@@ -451,7 +451,7 @@ export function SetupAlert({ playbooks, stageRows, onAssign, onOpenStage }: {
                 </p>
             )}
             {noGoal.length > 0 && (
-                <p className="text-sm text-amber-900 dark:text-amber-200 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <p className="text-sm text-amber-900 flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span>{xc.stage.alertNoSuccess(noGoal.map(s => stageLabel(s, locale)).join(", "))}</span>
                     {noGoal.map(s => (
                         <button key={s} type="button" onClick={() => onOpenStage(s)}
@@ -574,12 +574,12 @@ export function PlaybookTable({ playbooks, statusLabel, onEdit, onStatus, onDele
                                                     {stageLabel(stage, locale)}
                                                 </button>
                                             ) : (
-                                                <span className="text-xs font-semibold rounded-full px-2.5 py-1 bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">{c.noStage}</span>
+                                                <span className="text-xs font-semibold rounded-full px-2.5 py-1 bg-amber-100 text-amber-800">{c.noStage}</span>
                                             )}
                                         </td>
                                         <td className="px-4 py-3 text-[var(--color-text-secondary)]">{c.steps(p.stages?.length ?? 0)}</td>
                                         <td className="px-4 py-3">
-                                            <span className={`text-xs font-medium ${p.status === "active" ? "text-emerald-700 dark:text-emerald-400" : "text-[var(--color-text-secondary)]"}`}>
+                                            <span className={`text-xs font-medium ${p.status === "active" ? "text-emerald-700" : "text-[var(--color-text-secondary)]"}`}>
                                                 {statusLabel(p.status)}
                                             </span>
                                         </td>
