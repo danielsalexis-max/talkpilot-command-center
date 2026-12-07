@@ -5,9 +5,9 @@ import { useT } from "@/i18n/LocaleProvider"
 export function ScoreRing({ score, size = "md" }: { score: number | null; size?: "sm" | "md" | "lg" }) {
     const cls = score == null
         ? "bg-[var(--color-line-soft)] text-[var(--color-muted)]"
-        : score >= 80 ? "bg-emerald-100 text-emerald-700"
-        : score >= 60 ? "bg-teal-100 text-teal-700"
-        : score >= 40 ? "bg-amber-100 text-amber-700"
+        : score >= 80 ? "bg-[var(--color-good-bg-strong)] text-[var(--color-good)]"
+        : score >= 60 ? "bg-[var(--color-good-bg)] text-[var(--color-good)]"
+        : score >= 40 ? "bg-[var(--color-warn-bg-strong)] text-[var(--color-warn)]"
         : "bg-red-100 text-red-700"
 
     const dim = size === "sm" ? "w-10 h-10 text-xs" : size === "lg" ? "w-16 h-16 text-lg" : "w-12 h-12 text-sm"
@@ -31,9 +31,9 @@ export function ScoreBadge({ label, score }: { label: string; score: number | nu
 export function GradePill({ grade }: { grade: "excellent" | "adequate" | "off_script" | "missed" }) {
     const t = useT()
     const styles = {
-        excellent:  "bg-emerald-50 text-emerald-700 border-emerald-200",
-        adequate:   "bg-teal-50 text-teal-700 border-teal-200",
-        off_script: "bg-amber-50 text-amber-700 border-amber-200",
+        excellent:  "bg-[var(--color-good-bg-strong)] text-[var(--color-good)] border-[var(--color-good-border)]",
+        adequate:   "bg-[var(--color-good-bg)] text-[var(--color-good)] border-[var(--color-good-border)]",
+        off_script: "bg-[var(--color-warn-bg)] text-[var(--color-warn)] border-[var(--color-warn-border)]",
         missed:     "bg-red-50 text-red-700 border-red-200",
     }
     return (
@@ -46,7 +46,7 @@ export function GradePill({ grade }: { grade: "excellent" | "adequate" | "off_sc
 export function VerdictPill({ verdict }: { verdict: "verified" | "unverifiable" | "contradicts" }) {
     const t = useT()
     const styles = {
-        verified:     "bg-emerald-50 text-emerald-700 border-emerald-200",
+        verified:     "bg-[var(--color-good-bg)] text-[var(--color-good)] border-[var(--color-good-border)]",
         unverifiable: "bg-[var(--color-bg)] text-[var(--color-text-secondary)] border-[var(--color-border)]",
         contradicts:  "bg-red-50 text-red-700 border-red-200",
     }

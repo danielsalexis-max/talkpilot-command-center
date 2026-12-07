@@ -87,7 +87,7 @@ export function GetTheApp({ eyebrow, title, sub, footnote }: {
     return (
         <div className="space-y-4">
             <div className="text-center space-y-1">
-                {eyebrow && <p className="text-emerald-600 text-sm font-medium">{eyebrow}</p>}
+                {eyebrow && <p className="text-[var(--color-good)] text-sm font-medium">{eyebrow}</p>}
                 <h2 className="text-lg font-semibold text-[var(--color-text)]">{title}</h2>
                 <p className="text-sm text-[var(--color-text-secondary)]">{sub}</p>
             </div>
@@ -120,7 +120,7 @@ export function GetTheApp({ eyebrow, title, sub, footnote }: {
                             <span className="text-xs text-[var(--color-muted)] border border-[var(--color-border)] rounded-full px-2.5 py-1">{t.getApp.soon}</span>
                         ) : (
                             <a href={r.href} target="_blank" rel="noopener noreferrer"
-                                className="text-xs font-medium text-[var(--color-accent)] border border-[var(--color-accent)] rounded-lg px-3 py-1.5 hover:bg-teal-50 transition-colors">
+                                className="text-xs font-medium text-[var(--color-accent)] border border-[var(--color-accent)] rounded-lg px-3 py-1.5 hover:bg-[var(--color-good-bg)] transition-colors">
                                 {r.key === "mac" || r.key === "windows" ? t.getApp.download
                                  : r.key === "android" ? t.getApp.playStore
                                  : t.getApp.appStore}

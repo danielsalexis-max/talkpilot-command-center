@@ -30,7 +30,7 @@ const avgOf = (cards: Scorecard[], field: keyof Scorecard) => {
 function Delta({ value }: { value: number | null }) {
     if (value == null || value === 0) return <span className="font-mono text-[11px] text-[var(--color-muted)]">—</span>
     return value > 0
-        ? <span className="font-mono text-[11px] text-emerald-600">▲ {value}</span>
+        ? <span className="font-mono text-[11px] text-[var(--color-good)]">▲ {value}</span>
         : <span className="font-mono text-[11px] text-red-600">▼ {-value}</span>
 }
 

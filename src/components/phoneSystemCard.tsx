@@ -241,7 +241,7 @@ export function PhoneSystemCard({ orgId, hipaa }: { orgId: string; hipaa: boolea
                         : choice === "other" ? <p>{c.providerOtherSoon}</p>
                         : !provider ? <p>{c.providerSoon(choice.slice(5))}</p>
                         : current ? <>
-                            <p className="text-sm text-emerald-700 font-semibold">{c.connectedSince(fmt(current.created_at))}</p>
+                            <p className="text-sm text-[var(--color-good)] font-semibold">{c.connectedSince(fmt(current.created_at))}</p>
                             <p>{current.last_event_at ? c.lastEvent(fmt(current.last_event_at)) : c.noEventsYet}</p>
                             {current.target === "vault" && <p>{c.targetVault}</p>}
                         </> : <p>{c.notConnected}</p>}
@@ -271,7 +271,7 @@ export function PhoneSystemCard({ orgId, hipaa }: { orgId: string; hipaa: boolea
                         )}
                     </div>
                 )}
-                {msg && <p className={`text-xs ${msg.err ? "text-red-600" : "text-emerald-600"}`}>{msg.text}</p>}
+                {msg && <p className={`text-xs ${msg.err ? "text-red-600" : "text-[var(--color-good)]"}`}>{msg.text}</p>}
 
                 <div className="border-t border-[var(--color-line-soft,var(--color-border))] pt-4 space-y-3">
                     <div>
@@ -310,7 +310,7 @@ export function PhoneSystemCard({ orgId, hipaa }: { orgId: string; hipaa: boolea
                         <button className={BTN_PRIMARY} onClick={saveExtensions} disabled={busy !== null || !dirty}>
                             {busy === "ext" ? c.saving : c.save}
                         </button>
-                        {extMsg && <span className={`text-xs ${extMsg.err ? "text-red-600" : "text-emerald-600"}`}>{extMsg.text}</span>}
+                        {extMsg && <span className={`text-xs ${extMsg.err ? "text-red-600" : "text-[var(--color-good)]"}`}>{extMsg.text}</span>}
                     </div>
                 </div>
                 </>}

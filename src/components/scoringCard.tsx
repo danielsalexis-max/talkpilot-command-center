@@ -199,7 +199,7 @@ export function ScoringCard({ orgId, settings, onSaved }: {
                 <button className={BTN_PRIMARY} onClick={save} disabled={disabled}>
                     {saving ? t.common.saving : c.save}
                 </button>
-                {msg && <span className={`text-xs ${msg.err ? "text-red-600" : "text-emerald-600"}`}>{msg.text}</span>}
+                {msg && <span className={`text-xs ${msg.err ? "text-red-600" : "text-[var(--color-good)]"}`}>{msg.text}</span>}
             </div>
         </div>
     )

@@ -58,11 +58,11 @@ export function OrgBanners({ org }: { org: OrgInfo }) {
                 </div>
             )}
             {org.status === "active" && org.cancel_at && (
-                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
-                    <p className="text-sm font-medium text-amber-800">
+                <div className="bg-[var(--color-warn-bg)] border border-[var(--color-warn-border)] rounded-xl p-4">
+                    <p className="text-sm font-medium text-[var(--color-warn)]">
                         {t.orgBanners.endsTitle(new Date(org.cancel_at).toLocaleDateString(intl, { dateStyle: "long" }))}
                     </p>
-                    <p className="text-xs text-amber-700 mt-1">
+                    <p className="text-xs text-[var(--color-warn)] mt-1">
                         {t.orgBanners.endsBody}
                     </p>
                 </div>

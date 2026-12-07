@@ -113,7 +113,7 @@ export function VaultOverview({ score, conv, onRetryScore, onRetryConv }: {
                                     <div key={i} className="bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] p-4">
                                         <div className="flex items-start justify-between gap-3">
                                             <span className="text-sm font-medium text-[var(--color-text)]">{st.stage}</span>
-                                            <span className={`text-xs px-2 py-0.5 rounded border whitespace-nowrap ${st.done ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-red-50 text-red-700 border-red-200"}`}>
+                                            <span className={`text-xs px-2 py-0.5 rounded border whitespace-nowrap ${st.done ? "bg-[var(--color-good-bg)] text-[var(--color-good)] border-[var(--color-good-border)]" : "bg-red-50 text-red-700 border-red-200"}`}>
                                                 {st.done ? c.stagesDone : c.stagesMissed}
                                             </span>
                                         </div>

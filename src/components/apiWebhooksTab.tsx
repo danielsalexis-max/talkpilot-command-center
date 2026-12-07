@@ -142,7 +142,7 @@ export function ApiWebhooksTab({ orgId, org }: { orgId: string; org: OrgInfo }) 
                 <div>
                     <h3 className="text-sm font-semibold text-[var(--color-text)]">{c.keysTitle}</h3>
                     <p className="text-xs text-[var(--color-text-secondary)] mt-1">{c.keysSub}</p>
-                    {org.visibility !== "full_transcripts" && <p className="text-xs text-amber-700 mt-2">{c.transcriptsHidden}</p>}
+                    {org.visibility !== "full_transcripts" && <p className="text-xs text-[var(--color-warn)] mt-2">{c.transcriptsHidden}</p>}
                 </div>
 
                 {newKey && <Secret c={c} title={c.newKeyTitle} body={c.newKeyBody} value={newKey} onDone={() => setNewKey(null)} />}
@@ -216,7 +216,7 @@ export function ApiWebhooksTab({ orgId, org }: { orgId: string; org: OrgInfo }) 
                                         {h.description && <p className="text-xs text-[var(--color-text-secondary)]">{h.description}</p>}
                                         <p className="text-[11px] text-[var(--color-text-secondary)] mt-0.5">{h.events.join(" · ")}</p>
                                         <p className="text-[11px] text-[var(--color-muted)] mt-0.5">
-                                            <span className={h.active ? "text-green-700" : ""}>{h.active ? c.active : c.paused}</span>
+                                            <span className={h.active ? "text-[var(--color-good)]" : ""}>{h.active ? c.active : c.paused}</span>
                                             {h.failures_24h > 0 && <> · <span className="text-red-600">{c.failures(Number(h.failures_24h))}</span></>}
                                             {h.rotating_until && <> · {c.rotating(fmt(h.rotating_until))}</>}
                                         </p>
@@ -294,7 +294,7 @@ export function ApiWebhooksTab({ orgId, org }: { orgId: string; org: OrgInfo }) 
                                         <tr key={d.id}>
                                             <td className="py-1.5 pr-3 whitespace-nowrap text-[var(--color-text-secondary)]">{fmt(d.created_at)}</td>
                                             <td className="py-1.5 pr-3 font-mono">{d.event_type}{d.test && <span className="ml-1 text-[var(--color-muted)]">({c.test})</span>}</td>
-                                            <td className={`py-1.5 pr-3 ${d.status === "failed" ? "text-red-600" : d.status === "succeeded" ? "text-green-700" : "text-[var(--color-text-secondary)]"}`}>
+                                            <td className={`py-1.5 pr-3 ${d.status === "failed" ? "text-red-600" : d.status === "succeeded" ? "text-[var(--color-good)]" : "text-[var(--color-text-secondary)]"}`}>
                                                 {c.statusLabels[d.status] ?? d.status}
                                                 {d.last_status_code != null && <span className="text-[var(--color-muted)]"> · HTTP {d.last_status_code}</span>}
                                                 {d.status !== "succeeded" && d.last_error && d.last_status_code == null && <span className="text-[var(--color-muted)]"> · {d.last_error}</span>}

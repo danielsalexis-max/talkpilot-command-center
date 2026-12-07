@@ -323,7 +323,7 @@ export default function ScorecardPage() {
                     {meeting && <MeetingLine meeting={meeting} />}
                     {incompleteAudio && (
                         <div className="mt-2">
-                            <span className="text-xs px-2 py-0.5 rounded-full border border-amber-200 text-amber-700 bg-amber-50 whitespace-nowrap">
+                            <span className="text-xs px-2 py-0.5 rounded-full border border-[var(--color-warn-border)] text-[var(--color-warn)] bg-[var(--color-warn-bg)] whitespace-nowrap">
                                 {t.calls.incompleteAudio}
                             </span>
                             {micLostMin != null && (
@@ -370,10 +370,10 @@ export default function ScorecardPage() {
             {/* D-1170: grading gave up. Say why, and offer Retry unless the
                 transcript is empty (grading it again cannot help). */}
             {(card.status === "failed" || retryState === "sent") && (
-                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-wrap items-start justify-between gap-3">
+                <div className="bg-[var(--color-warn-bg)] border border-[var(--color-warn-border)] rounded-xl p-4 flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                        <h3 className="text-sm font-medium text-amber-900">{t.scorecard.failedHeading}</h3>
-                        <p className="text-xs text-amber-800 mt-1">
+                        <h3 className="text-sm font-medium text-[var(--color-warn)]">{t.scorecard.failedHeading}</h3>
+                        <p className="text-xs text-[var(--color-warn)] mt-1">
                             {retryState === "sent" ? t.calls.retrySent
                                 : retryState === "error" ? t.calls.retryFailed
                                 : t.calls.failedWhy[failedWhy]}
@@ -383,7 +383,7 @@ export default function ScorecardPage() {
                         <button
                             onClick={retry}
                             disabled={retryState === "sending"}
-                            className="px-3 py-1.5 text-xs font-medium text-amber-900 bg-white border border-amber-300 rounded-lg hover:bg-amber-100 transition-colors disabled:opacity-40 whitespace-nowrap"
+                            className="px-3 py-1.5 text-xs font-medium text-[var(--color-warn)] bg-white border border-[var(--color-warn-border)] rounded-lg hover:bg-[var(--color-warn-bg-strong)] transition-colors disabled:opacity-40 whitespace-nowrap"
                         >{retryState === "sending" ? t.calls.retrying : t.calls.retry}</button>
                     )}
                 </div>
@@ -445,7 +445,7 @@ export default function ScorecardPage() {
                         <div key={i} className="space-y-1">
                             <p className="text-sm text-[var(--color-text)]">{b.rule}</p>
                             <p className="text-xs text-[var(--color-text-secondary)] italic">&quot;{b.transcript_quote}&quot;</p>
-                            <span className={`text-xs px-2 py-0.5 rounded border ${b.severity === "critical" ? "border-red-200 text-red-700 bg-red-50" : "border-amber-200 text-amber-700 bg-amber-50"}`}>
+                            <span className={`text-xs px-2 py-0.5 rounded border ${b.severity === "critical" ? "border-red-200 text-red-700 bg-red-50" : "border-[var(--color-warn-border)] text-[var(--color-warn)] bg-[var(--color-warn-bg)]"}`}>
                                 {t.data.severities[b.severity] ?? b.severity}
                             </span>
                         </div>
@@ -507,7 +507,7 @@ export default function ScorecardPage() {
                                         <div key={key} className="bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] p-4">
                                             <div className="flex items-start justify-between">
                                                 <span className="text-sm font-medium text-[var(--color-text)] capitalize">{key.replace(/_/g, " ")}</span>
-                                                <span className={`text-xs px-2 py-0.5 rounded border ${stage.not_applicable ? "bg-[var(--color-hover)] text-[var(--color-muted)] border-[var(--color-border)]" : stage.completed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-red-50 text-red-700 border-red-200"}`}>
+                                                <span className={`text-xs px-2 py-0.5 rounded border ${stage.not_applicable ? "bg-[var(--color-hover)] text-[var(--color-muted)] border-[var(--color-border)]" : stage.completed ? "bg-[var(--color-good-bg)] text-[var(--color-good)] border-[var(--color-good-border)]" : "bg-red-50 text-red-700 border-red-200"}`}>
                                                     {stage.not_applicable ? t.scorecard.notApplicable : stage.completed ? t.scorecard.complete : t.scorecard.incomplete}
                                                 </span>
                                             </div>
@@ -517,7 +517,7 @@ export default function ScorecardPage() {
                                                     <p className="text-xs text-[var(--color-text-secondary)] mb-1">{t.scorecard.missing}</p>
                                                     <ul className="space-y-0.5">
                                                         {stage.missed.map((m, i) => (
-                                                            <li key={i} className="text-xs text-amber-700 flex items-start gap-1">
+                                                            <li key={i} className="text-xs text-[var(--color-warn)] flex items-start gap-1">
                                                                 <span>·</span><span>{m}</span>
                                                             </li>
                                                         ))}
@@ -541,7 +541,7 @@ export default function ScorecardPage() {
                                     const hit = focus && "from" in focus && ref != null && Number(ref.split("-")[0]) === focus.from
                                     return (
                                     <div key={i} className={`flex items-start gap-3 text-sm ${hit ? "rounded-lg ring-2 ring-[var(--color-accent)] px-2 py-1 -mx-2" : ""}`}>
-                                        <span className={`text-lg leading-none mt-0.5 ${h.kind === "best" ? "text-emerald-600" : h.kind === "worst" ? "text-red-600" : "text-amber-500"}`}>
+                                        <span className={`text-lg leading-none mt-0.5 ${h.kind === "best" ? "text-[var(--color-good)]" : h.kind === "worst" ? "text-red-600" : "text-[var(--color-warn)]"}`}>
                                             {h.kind === "best" ? "★" : h.kind === "worst" ? "✗" : "⚑"}
                                         </span>
                                         <span className="text-[var(--color-text-secondary)]">{h.label}</span>
@@ -635,7 +635,7 @@ export default function ScorecardPage() {
                     >
                         {submitting ? t.scorecard.posting : t.scorecard.postComment}
                     </button>
-                    {sentState === "ok"    && <p className="text-xs text-emerald-700">{t.scorecard.commentSent}</p>}
+                    {sentState === "ok"    && <p className="text-xs text-[var(--color-good)]">{t.scorecard.commentSent}</p>}
                     {sentState === "error" && <p className="text-xs text-red-600">{t.scorecard.commentFailed}</p>}
                 </div>
             )}

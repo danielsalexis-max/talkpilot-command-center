@@ -99,7 +99,7 @@ export function IntegrationsTab({ org, onSaved, hipaa = false }: { org: OrgLite;
                                     <ToolIcon tool={p.icon} />
                                 </span>
                                 <span className="min-w-0 flex-1 text-sm font-medium text-[var(--color-text)] truncate">{p.name}</span>
-                                <span className={`shrink-0 text-xs ${n > 0 ? "text-emerald-700 font-semibold" : "text-[var(--color-muted)]"}`}>
+                                <span className={`shrink-0 text-xs ${n > 0 ? "text-[var(--color-good)] font-semibold" : "text-[var(--color-muted)]"}`}>
                                     {counts === null ? "…" : n > 0 ? t.tabs.settings.integrationsConnected(n) : c.notConnected}
                                 </span>
                             </li>
@@ -118,7 +118,7 @@ export function IntegrationsTab({ org, onSaved, hipaa = false }: { org: OrgLite;
                             className="px-4 py-2 bg-[var(--btn-bg)] hover:bg-[var(--btn-hover)] disabled:opacity-40 text-[var(--btn-ink)] text-sm font-semibold rounded-lg transition-colors">
                             {c.saveRule}
                         </button>
-                        {msg && <span className={`text-xs ${msg.err ? "text-red-600" : "text-emerald-600"}`}>{msg.text}</span>}
+                        {msg && <span className={`text-xs ${msg.err ? "text-red-600" : "text-[var(--color-good)]"}`}>{msg.text}</span>}
                     </div>
                 </div>
             </section>}

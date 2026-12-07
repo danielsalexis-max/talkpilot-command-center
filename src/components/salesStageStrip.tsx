@@ -135,7 +135,7 @@ export function StageObjections({ orgId, stage }: { orgId: string; stage: SalesS
                     </div>
                 </div>
             )}
-            {msg && <p className={`text-xs ${msg.err ? "text-red-600" : "text-emerald-600"}`}>{msg.text}</p>}
+            {msg && <p className={`text-xs ${msg.err ? "text-red-600" : "text-[var(--color-good)]"}`}>{msg.text}</p>}
         </div>
     )
 }

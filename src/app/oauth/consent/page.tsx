@@ -234,7 +234,7 @@ function Consent() {
                         </ul>
                         <p className="text-xs text-[var(--color-muted)]">{t.limits}</p>
                         {isPro === false && (
-                            <p className="rounded-lg border border-amber-400/40 bg-amber-400/10 p-3 text-sm text-[var(--color-text)]">{t.needsPro}</p>
+                            <p className="rounded-lg border border-[var(--color-warn-border)] bg-[var(--color-warn-bg)] p-3 text-sm text-[var(--color-text)]">{t.needsPro}</p>
                         )}
                         <div className="text-xs text-[var(--color-muted)]">
                             {t.signedInAs(details.user.email)}{" "}

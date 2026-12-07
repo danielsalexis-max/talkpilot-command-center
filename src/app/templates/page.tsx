@@ -299,7 +299,7 @@ function SlotEditor({ s, locale, orgId, group, slot, initial, hasSaved, canEdit,
                     ? <pre className="whitespace-pre-wrap text-[13px] text-[var(--color-text)] font-sans">{preview.rendered}</pre>
                     : <p className="text-xs text-[var(--color-muted)]">{s.previewEmpty}</p>}
                 {preview && preview.unknown.length > 0 && (
-                    <p className="text-xs text-amber-700 mt-2">{s.unknownWarning} {preview.unknown.map(u => `{{${u}}}`).join(", ")}</p>
+                    <p className="text-xs text-[var(--color-warn)] mt-2">{s.unknownWarning} {preview.unknown.map(u => `{{${u}}}`).join(", ")}</p>
                 )}
             </div>
 

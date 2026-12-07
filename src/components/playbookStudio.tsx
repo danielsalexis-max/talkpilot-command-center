@@ -586,7 +586,7 @@ export function PlaybookTable({ playbooks, statusLabel, onEdit, onStatus, onDele
                                         </td>
                                         <td className="px-4 py-3 text-[var(--color-text-secondary)]">{c.steps(p.stages?.length ?? 0)}</td>
                                         <td className="px-4 py-3">
-                                            <span className={`text-xs font-medium ${p.status === "active" ? "text-emerald-700" : "text-[var(--color-text-secondary)]"}`}>
+                                            <span className={`text-xs font-medium ${p.status === "active" ? "text-[var(--color-good)]" : "text-[var(--color-text-secondary)]"}`}>
                                                 {statusLabel(p.status)}
                                             </span>
                                         </td>
@@ -822,7 +822,7 @@ export function StageDetail({
                                 onClick={async () => { setSuccessMsg(null); if (await upsert({ success_criteria: success })) setSuccessMsg({ text: c.successSaved, err: false }) }}>
                                 {c.saveSuccess}
                             </button>
-                            {successMsg && <span className={`text-xs ${successMsg.err ? "text-red-600" : "text-emerald-600"}`}>{successMsg.text}</span>}
+                            {successMsg && <span className={`text-xs ${successMsg.err ? "text-red-600" : "text-[var(--color-good)]"}`}>{successMsg.text}</span>}
                         </div>
                     </section>
 
@@ -853,7 +853,7 @@ export function StageDetail({
                                 onClick={async () => { if (await upsert({ tone })) setMsg({ text: c.toneSaved, err: false }) }}>
                                 {c.saveTone}
                             </button>
-                            {msg && <span className={`text-xs ${msg.err ? "text-red-600" : "text-emerald-600"}`}>{msg.text}</span>}
+                            {msg && <span className={`text-xs ${msg.err ? "text-red-600" : "text-[var(--color-good)]"}`}>{msg.text}</span>}
                         </div>
                     </section>
 
@@ -930,7 +930,7 @@ export function WebsiteCard({ orgId, focus, onAdded }: { orgId: string; focus?: 
                     {busy ? c.websiteReading : c.websiteButton}
                 </button>
             </div>
-            {msg && <p className={`text-sm ${msg.err ? "text-red-600" : "text-emerald-600"}`}>{msg.text}</p>}
+            {msg && <p className={`text-sm ${msg.err ? "text-red-600" : "text-[var(--color-good)]"}`}>{msg.text}</p>}
         </form>
     )
 }

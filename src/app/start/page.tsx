@@ -204,7 +204,7 @@ function ScorecardSlide({ t }: { t: Dict }) {
     const rows: [string, number, string][] = [
         [t.start.scorecardSlide.rows.discovery, 92, "#3EA48F"],
         [t.start.scorecardSlide.rows.objections, 84, "#3EA48F"],
-        [t.start.scorecardSlide.rows.nextSteps, 61, "#E69F19"],
+        [t.start.scorecardSlide.rows.nextSteps, 61, "#94A2AB"],
     ]
     return (
         <div className="w-full max-w-[360px] rounded-2xl bg-[#1A263D] border border-white/10 p-4 shadow-2xl">
@@ -235,7 +235,7 @@ function AuditSlide({ t }: { t: Dict }) {
         <div className="w-full max-w-[360px] rounded-2xl bg-[#1A263D] border border-white/10 p-4 shadow-2xl space-y-2.5">
             <p className="font-mono text-[9.5px] tracking-[0.12em] text-[#94A2AB]">{t.start.auditSlide.header}</p>
             <div className="flex items-start gap-2">
-                <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#14311F] text-[#6FCB84] mt-0.5">{t.start.auditSlide.verified}</span>
+                <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#12403A] text-[#9CD9C6] mt-0.5">{t.start.auditSlide.verified}</span>
                 <p className="text-[12.5px] text-[#EDF2F1]">{t.start.auditSlide.claim1} <span className="text-[#94A2AB]">{t.start.auditSlide.claim1Src}</span></p>
             </div>
             <div className="flex items-start gap-2">
@@ -299,7 +299,7 @@ function IntegrationsSlide({ t }: { t: Dict }) {
             <div className="mt-2 space-y-1.5">
                 {t.start.toolsSlide.outputs.map(o => (
                     <div key={o} className="flex items-center gap-2">
-                        <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#14311F] text-[#6FCB84]">✓</span>
+                        <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#12403A] text-[#9CD9C6]">✓</span>
                         <span className="text-[12.5px] text-[#EDF2F1]">{o}</span>
                     </div>
                 ))}
@@ -973,7 +973,7 @@ export default function StartPage() {
                                     autoComplete="email" autoFocus
                                     value={email} onChange={e => setEmail(e.target.value)} />
                                 {mode === "signup" && isPersonalEmail(email) && (
-                                    <p className="text-xs text-amber-700">{t.start.personalEmailError}</p>
+                                    <p className="text-xs text-[var(--color-warn)]">{t.start.personalEmailError}</p>
                                 )}
                                 <input type="password" required minLength={8} placeholder={mode === "signup" ? t.start.choosePassword : t.common.password}
                                     autoComplete={mode === "signup" ? "new-password" : "current-password"}
@@ -1124,9 +1124,9 @@ export default function StartPage() {
                                 Microsoft identity is only catchable here — say it now, with
                                 a way out, instead of on submit. */}
                             {isPersonalEmail(email) && (
-                                <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3">
-                                    <p className="text-xs text-amber-900">{t.start.personalEmailError}</p>
-                                    <button onClick={switchAccount} className="mt-1.5 text-xs font-semibold text-amber-900 underline">
+                                <div className="mb-4 rounded-xl border border-[var(--color-warn-border)] bg-[var(--color-warn-bg)] px-4 py-3">
+                                    <p className="text-xs text-[var(--color-warn)]">{t.start.personalEmailError}</p>
+                                    <button onClick={switchAccount} className="mt-1.5 text-xs font-semibold text-[var(--color-warn)] underline">
                                         {t.start.useAnotherAccount}
                                     </button>
                                 </div>
@@ -1269,7 +1269,7 @@ export default function StartPage() {
                             {staged.length > 0 && (
                                 <p className="text-xs text-[var(--color-accent-deep)] mt-2.5">{t.start.knowledge.stagedNote(staged.length)}</p>
                             )}
-                            {knowErr && <p className="text-xs text-amber-700 mt-2.5">{knowErr}</p>}
+                            {knowErr && <p className="text-xs text-[var(--color-warn)] mt-2.5">{knowErr}</p>}
                             <button disabled={extracting} className={BTN + " mt-5"}
                                 onClick={() => { if (orgId) { void uploadStaged(orgId); void saveProfileSettings(orgId) } setScreen("win") }}>
                                 {t.start.profile.continueBtn}
@@ -1375,7 +1375,7 @@ export default function StartPage() {
                                         </button>
                                         <a href={demoBookingUrl(locale, `start ${screen}`)} target="_blank" rel="noopener noreferrer" onClick={() => track("demo_clicked", { step: screen })} className={BTN_GHOST + " sm:w-auto px-5 text-center"}>{t.start.bookDemoInstead}</a>
                                     </div>
-                                    {error && <p className="text-xs text-amber-700">{error}</p>}
+                                    {error && <p className="text-xs text-[var(--color-warn)]">{error}</p>}
                                 </div>
                             )}
 

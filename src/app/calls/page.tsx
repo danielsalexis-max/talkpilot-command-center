@@ -298,7 +298,7 @@ export default function CallsPage() {
                             <span className="ml-1.5 font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-red-50 text-red-700">{reviewCount}</span>
                         )}
                         {f === "failed" && failedCount > 0 && (
-                            <span className="ml-1.5 font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700">{failedCount}</span>
+                            <span className="ml-1.5 font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-[var(--color-warn-bg)] text-[var(--color-warn)]">{failedCount}</span>
                         )}
                     </button>
                 ))}
@@ -381,7 +381,7 @@ export default function CallsPage() {
                                             </span>}
                                         {c.status === "failed" && (
                                             <span title={t.calls.failedWhy[failedWhy[c.id] ?? "unknown"]}
-                                                className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 whitespace-nowrap">
+                                                className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[var(--color-warn-bg)] text-[var(--color-warn)] whitespace-nowrap">
                                                 {retried[c.id] === "error" ? t.calls.retryFailed : t.calls.failed}
                                             </span>
                                         )}

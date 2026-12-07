@@ -184,7 +184,7 @@ export default function LoginPage() {
                             className="w-full bg-[var(--color-bg)] border border-[var(--color-border)] rounded-lg px-3 py-2.5 text-sm text-[var(--color-text)] placeholder:text-[var(--color-muted)] focus:outline-none focus:border-[var(--color-accent)] transition-colors"
                         />
                         {mode === "signup" && isPersonalEmail(email) && (
-                            <p className="text-xs text-amber-700">{t.login.workEmailRequired}</p>
+                            <p className="text-xs text-[var(--color-warn)]">{t.login.workEmailRequired}</p>
                         )}
                         <input
                             type="password"
@@ -205,7 +205,7 @@ export default function LoginPage() {
                             />
                         )}
                         {error && <p className="text-xs text-red-600">{error}</p>}
-                        {info  && <p className="text-xs text-emerald-600">{info}</p>}
+                        {info  && <p className="text-xs text-[var(--color-good)]">{info}</p>}
                         <button
                             type="submit"
                             disabled={loading}

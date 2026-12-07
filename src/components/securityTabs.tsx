@@ -32,7 +32,7 @@ async function audit(orgId: string, action: string, meta: Record<string, unknown
 
 function Msg({ msg, error }: { msg: string | null; error?: boolean }) {
     if (!msg) return null
-    return <p className={`text-xs ${error ? "text-red-600" : "text-emerald-600"}`}>{msg}</p>
+    return <p className={`text-xs ${error ? "text-red-600" : "text-[var(--color-good)]"}`}>{msg}</p>
 }
 
 // ── MFA ─────────────────────────────────────────────────────────────────────
@@ -102,7 +102,7 @@ function MfaCard({ orgId }: { orgId?: string }) {
 
             {active.length > 0 ? (
                 <div className="flex items-center justify-between bg-[var(--color-bg)] rounded-lg px-4 py-3">
-                    <span className="text-sm text-emerald-600 font-medium">{t.security.mfaEnabled}</span>
+                    <span className="text-sm text-[var(--color-good)] font-medium">{t.security.mfaEnabled}</span>
                     <button className={BTN_DANGER} disabled={busy} onClick={() => remove(active[0].id)}>{t.security.mfaTurnOff}</button>
                 </div>
             ) : qr ? (
@@ -200,7 +200,7 @@ function SsoCard({ orgId }: { orgId: string }) {
 {t.security.ssoSub}
                 </p>
                 {!SSO_ENABLED && (
-                    <p className="text-xs text-amber-600 mt-2">
+                    <p className="text-xs text-[var(--color-warn)] mt-2">
 {t.security.ssoDormant}
                     </p>
                 )}
@@ -215,7 +215,7 @@ function SsoCard({ orgId }: { orgId: string }) {
                         <div key={r.id} className="flex items-center justify-between bg-[var(--color-bg)] rounded-lg px-4 py-2.5">
                             <span className="text-sm text-[var(--color-text)] font-mono">{r.domain}</span>
                             <div className="flex items-center gap-3">
-                                <span className={`text-[10px] uppercase tracking-wide font-semibold ${r.provider_id ? "text-emerald-600" : "text-[var(--color-muted)]"}`}>
+                                <span className={`text-[10px] uppercase tracking-wide font-semibold ${r.provider_id ? "text-[var(--color-good)]" : "text-[var(--color-muted)]"}`}>
                                     {r.provider_id ? t.security.ssoActive : t.security.ssoPending}
                                 </span>
                                 <button className={BTN_GHOST} onClick={() => remove(r.id)}>{t.security.ssoRemove}</button>

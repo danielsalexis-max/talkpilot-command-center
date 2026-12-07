@@ -301,7 +301,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     they already look, instead of waiting to be discovered. */}
                 {n.attention && (
                     <span
-                        className="ml-auto h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0"
+                        className="ml-auto h-1.5 w-1.5 rounded-full bg-[var(--color-warn-solid)] shrink-0"
                         aria-label={t.nav.needsAttention}
                         title={t.nav.needsAttention}
                     />
@@ -531,7 +531,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         return (
             <Link href="/settings?tab=billing"
                 className={`flex items-center justify-between rounded-xl px-2.5 py-2 text-[11.5px] font-medium transition-colors ${
-                    days <= 3 ? "bg-amber-50 text-amber-700 hover:bg-amber-100"
+                    days <= 3 ? "bg-[var(--color-warn-bg)] text-[var(--color-warn)] hover:bg-[var(--color-warn-bg-strong)]"
                               : "bg-[var(--color-accent-subtle)] text-[var(--color-accent-deep)] hover:bg-[var(--color-hover)]"}`}>
                 <span>{t.nav.trialChip(days)}</span>
                 <span className="font-semibold">{t.nav.addBilling}</span>

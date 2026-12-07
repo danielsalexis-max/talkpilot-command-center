@@ -169,7 +169,7 @@ export function HomeSetupCard({ state, orgId, hasCards }: { state: SetupState; o
                             className="px-5 py-2.5 bg-[var(--btn-bg)] hover:bg-[var(--btn-hover)] text-[var(--btn-ink)] text-sm font-semibold rounded-xl transition-colors">
                             {t.homeStates.setUp}
                         </Link>
-                        <span className={`text-[10px] uppercase tracking-wide font-semibold ${current.required ? "text-amber-600" : "text-[var(--color-muted)]"}`}>
+                        <span className={`text-[10px] uppercase tracking-wide font-semibold ${current.required ? "text-[var(--color-warn)]" : "text-[var(--color-muted)]"}`}>
                             {current.required ? t.homeStates.required : t.homeStates.recommended}
                         </span>
                     </div>
@@ -195,7 +195,7 @@ export function HomeSetupCard({ state, orgId, hasCards }: { state: SetupState; o
                             const row = (
                                 <div className="flex items-center gap-3 py-3.5">
                                     <span className={`flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                                        c.done ? "bg-emerald-500 text-white"
+                                        c.done ? "bg-[var(--color-good-solid)] text-white"
                                                : isCurrent ? "bg-[var(--color-accent-subtle)] text-[var(--color-accent-deep)] ring-2 ring-[var(--color-accent)]"
                                                            : "bg-[var(--color-line-soft)] text-[var(--color-muted)] border border-[var(--color-border)]"
                                     }`}>{c.done ? "✓" : ""}</span>
@@ -231,7 +231,7 @@ export function HomeSetupCard({ state, orgId, hasCards }: { state: SetupState; o
                         {status.map((s, i) => (
                             <div key={i} className="flex items-start gap-3">
                                 <span className={`mt-0.5 flex-shrink-0 w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                                    s.ok ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
+                                    s.ok ? "bg-[var(--color-good-bg)] text-[var(--color-good)] border border-[var(--color-good-border)]"
                                          : "bg-[var(--color-line-soft)] text-[var(--color-muted)] border border-[var(--color-border)]"
                                 }`}>{s.ok ? "✓" : "·"}</span>
                                 <div>
@@ -312,7 +312,7 @@ export function CoachReadingBanner({ orgId }: { orgId: string }) {
     if (justFinished > 0) {
         return (
             <div className="tp-screen flex items-center gap-3 rounded-xl border border-[var(--color-accent-light)] bg-[var(--color-accent-subtle)] px-4 py-3">
-                <span className="w-5 h-5 rounded-full bg-emerald-500 text-white text-[11px] font-bold flex items-center justify-center shrink-0">✓</span>
+                <span className="w-5 h-5 rounded-full bg-[var(--color-good-solid)] text-white text-[11px] font-bold flex items-center justify-center shrink-0">✓</span>
                 <p className="text-sm font-semibold text-[var(--color-accent-deep)]">{t.homeStates.readingDone(justFinished)}</p>
             </div>
         )

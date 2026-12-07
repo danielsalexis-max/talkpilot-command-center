@@ -780,7 +780,7 @@ export function DnaApplyDrawer({ options, busy, doneMsg, onApply, onPickItems }:
                         checked={o.applied || sel.has(o.key)}
                         onChange={() => setSel(prev => { const x = new Set(prev); if (x.has(o.key)) x.delete(o.key); else x.add(o.key); return x })} />
                     <span className="text-[var(--color-text)]">
-                        {o.label}{o.applied && <> · <span className="text-green-600 font-semibold">{d.alreadyApplied}</span></>}
+                        {o.label}{o.applied && <> · <span className="text-[var(--color-good)] font-semibold">{d.alreadyApplied}</span></>}
                         {o.note && <small className="block text-xs text-[var(--color-muted)]">{o.note}</small>}
                     </span>
                 </label>

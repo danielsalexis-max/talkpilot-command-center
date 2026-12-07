@@ -123,18 +123,18 @@ const ROW = "flex items-center justify-between bg-[var(--color-surface)] rounded
 
 function StatusBadge({ label, color }: { label: string; color: "green" | "yellow" | "red" | "slate" | "indigo" }) {
     const colors = {
-        green:  "border-emerald-200 text-emerald-700 bg-emerald-50",
-        yellow: "border-amber-200 text-amber-700 bg-amber-50",
+        green:  "border-[var(--color-good-border)] text-[var(--color-good)] bg-[var(--color-good-bg)]",
+        yellow: "border-[var(--color-warn-border)] text-[var(--color-warn)] bg-[var(--color-warn-bg)]",
         red:    "border-red-200 text-red-700 bg-red-50",
         slate:  "border-[var(--color-border)] text-[var(--color-text-secondary)] bg-[var(--color-bg)]",
-        indigo: "border-teal-200 text-teal-700 bg-teal-50",
+        indigo: "border-[var(--color-good-border)] text-[var(--color-good)] bg-[var(--color-good-bg)]",
     }
     return <span className={`text-xs px-2 py-0.5 rounded border capitalize ${colors[color]}`}>{label}</span>
 }
 
 function Msg({ msg, error }: { msg: string | null; error?: boolean }) {
     if (!msg) return null
-    return <p className={`text-xs ${error ? "text-red-600" : "text-emerald-600"}`}>{msg}</p>
+    return <p className={`text-xs ${error ? "text-red-600" : "text-[var(--color-good)]"}`}>{msg}</p>
 }
 
 function SectionHeader({ title, action }: { title: string; action?: React.ReactNode }) {
@@ -209,7 +209,7 @@ function UploadZone({
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={loading}
-            className="w-full border-2 border-dashed border-[var(--color-accent)] rounded-xl p-8 flex flex-col items-center gap-3 bg-teal-50/50 hover:bg-teal-50 transition-colors disabled:opacity-60 disabled:cursor-wait group"
+            className="w-full border-2 border-dashed border-[var(--color-accent)] rounded-xl p-8 flex flex-col items-center gap-3 bg-[var(--color-good-bg)] hover:bg-[var(--color-good-bg-strong)] transition-colors disabled:opacity-60 disabled:cursor-wait group"
         >
             <input ref={fileRef} type="file" accept={accept} className="hidden" onChange={onChange} />
             <div className="w-12 h-12 bg-[var(--color-accent)] rounded-xl flex items-center justify-center group-disabled:opacity-60">
@@ -298,7 +298,7 @@ function AudienceSelect({ scope, teams, people, onChange }: {
             onChange={e => onChange(audienceFromValue(e.target.value))}
             className={`max-w-[9rem] text-xs px-2 py-1 rounded-lg border bg-[var(--color-bg)] transition-colors focus:outline-none focus:border-[var(--color-accent)] ${
                 isEveryone ? "border-[var(--color-border)] text-[var(--color-muted)]"
-                           : "border-teal-200 text-teal-700"}`}
+                           : "border-[var(--color-good-border)] text-[var(--color-good)]"}`}
         >
             <option value="all">{t.tabs.audience.everyone}</option>
             {teams.length > 0 && (
@@ -624,7 +624,7 @@ function PhrasesSection({ org, onSaved }: { org: OrgInfo; onSaved: () => void })
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 {list(banned, setBanned, bannedInput, setBannedInput, "bg-red-400",
                     t.tabs.objections.phrasesNever, t.tabs.objections.phrasesNoneNever, t.tabs.objections.phrasesNeverPlaceholder)}
-                {list(required, setRequired, requiredInput, setRequiredInput, "bg-emerald-400",
+                {list(required, setRequired, requiredInput, setRequiredInput, "bg-[var(--color-good-solid)]",
                     t.tabs.objections.phrasesAlways, t.tabs.objections.phrasesNoneAlways, t.tabs.objections.phrasesAlwaysPlaceholder)}
             </div>
 
@@ -1159,7 +1159,7 @@ function AmendReview({ proposals, skipped, busy, msg, isErr, onCancel, onApply }
                                             {r.find}
                                         </p>
                                         <p className="text-[11px] uppercase tracking-wide text-[var(--color-muted)]">{t.tabs.knowledge.amendInstead}</p>
-                                        <p className="text-xs whitespace-pre-wrap rounded-md px-2.5 py-1.5 bg-green-500/10 text-[var(--color-text)]">
+                                        <p className="text-xs whitespace-pre-wrap rounded-md px-2.5 py-1.5 bg-[var(--color-good-bg)] text-[var(--color-text)]">
                                             {r.replace.trim() ? r.replace : t.tabs.knowledge.amendDeleted}
                                         </p>
                                     </div>
@@ -1174,7 +1174,7 @@ function AmendReview({ proposals, skipped, busy, msg, isErr, onCancel, onApply }
                             {p.append.trim() && (
                                 <div className="space-y-1">
                                     <p className="text-[11px] uppercase tracking-wide text-[var(--color-muted)]">{t.tabs.knowledge.amendAppend}</p>
-                                    <p className="text-xs whitespace-pre-wrap rounded-md px-2.5 py-1.5 bg-green-500/10 text-[var(--color-text)]">{p.append}</p>
+                                    <p className="text-xs whitespace-pre-wrap rounded-md px-2.5 py-1.5 bg-[var(--color-good-bg)] text-[var(--color-text)]">{p.append}</p>
                                 </div>
                             )}
                         </div>
@@ -1276,7 +1276,7 @@ function BrainAmendReview({ edits, busy, onCancel, onApply }: {
                                     <p className="text-[11px] uppercase tracking-wide text-[var(--color-muted)]">{f.label} · {t.tabs.knowledge.amendNow}</p>
                                     <p className="text-xs whitespace-pre-wrap rounded-md px-2.5 py-1.5 bg-red-500/10 text-[var(--color-text)] line-through decoration-red-500/50">{f.before}</p>
                                     <p className="text-[11px] uppercase tracking-wide text-[var(--color-muted)]">{t.tabs.knowledge.amendInstead}</p>
-                                    <p className="text-xs whitespace-pre-wrap rounded-md px-2.5 py-1.5 bg-green-500/10 text-[var(--color-text)]">{f.after}</p>
+                                    <p className="text-xs whitespace-pre-wrap rounded-md px-2.5 py-1.5 bg-[var(--color-good-bg)] text-[var(--color-text)]">{f.after}</p>
                                 </div>
                             ))}
                         </div>
@@ -1638,8 +1638,8 @@ export function ObjectionsTab({ orgId, org, onSaved }: { orgId: string; org: Org
                 </p>
             </div>
             {unindexed > 0 && (
-                <div className="flex items-center justify-between gap-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3">
-                    <p className="text-xs text-amber-900">
+                <div className="flex items-center justify-between gap-4 rounded-lg border border-[var(--color-warn-border)] bg-[var(--color-warn-bg)] px-4 py-3">
+                    <p className="text-xs text-[var(--color-warn)]">
                         <span className="font-semibold">{t.tabs.objections.unindexedWarn(unindexed)}</span>{" "}
                         {t.tabs.objections.unindexedBody}
                     </p>
@@ -1659,7 +1659,7 @@ export function ObjectionsTab({ orgId, org, onSaved }: { orgId: string; org: Org
                     subtitle={t.tabs.objections.importSub}
                 />
                 {extractMsg && (
-                    <p className={`text-sm text-center ${extracted.length > 0 ? "text-emerald-600" : extractErr ? "text-red-600" : "text-[var(--color-text-secondary)]"}`}>{extractMsg}</p>
+                    <p className={`text-sm text-center ${extracted.length > 0 ? "text-[var(--color-good)]" : extractErr ? "text-red-600" : "text-[var(--color-text-secondary)]"}`}>{extractMsg}</p>
                 )}
             </div>
             {extracted.length > 0 && (
@@ -1676,7 +1676,7 @@ export function ObjectionsTab({ orgId, org, onSaved }: { orgId: string; org: Org
                     </div>
                     <div className="space-y-2">
                         {extracted.map((o, i) => (
-                            <label key={i} className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${selected.has(i) ? "border-[var(--color-accent)] bg-teal-50" : "border-[var(--color-border)] bg-[var(--color-bg)]"}`}>
+                            <label key={i} className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${selected.has(i) ? "border-[var(--color-accent)] bg-[var(--color-good-bg)]" : "border-[var(--color-border)] bg-[var(--color-bg)]"}`}>
                                 <input type="checkbox" checked={selected.has(i)}
                                     onChange={() => setSelected(prev => { const n = new Set(prev); n.has(i) ? n.delete(i) : n.add(i); return n })}
                                     className="mt-0.5 accent-[var(--color-accent)]" />
@@ -2277,7 +2277,7 @@ export function PlaybooksTab({ orgId, stage: openStage, onNavigate }: {
 
     const fileInput = <input ref={extractFileRef} type="file" accept={EXTRACT_ACCEPT} className="hidden" onChange={handleExtractFile} />
     const extractNote = (extracting || extractMsg) && (
-        <p className={`text-sm ${extractErr ? "text-red-600" : extracting ? "text-[var(--color-text-secondary)]" : "text-emerald-600"}`}>
+        <p className={`text-sm ${extractErr ? "text-red-600" : extracting ? "text-[var(--color-text-secondary)]" : "text-[var(--color-good)]"}`}>
             {extracting ? t.tabs.playbooks.extracting : extractMsg}
         </p>
     )
@@ -2767,7 +2767,7 @@ export function PracticeTab({ orgId }: { orgId: string }) {
                             <input type="date" className={INPUT} value={dueDate} onChange={e => setDueDate(e.target.value)} />
                         </div>
 
-                        {msg && <p className={`text-xs ${isErr ? "text-red-600" : "text-emerald-600"}`}>{msg}</p>}
+                        {msg && <p className={`text-xs ${isErr ? "text-red-600" : "text-[var(--color-good)]"}`}>{msg}</p>}
 
                         <button className={BTN_PRIMARY + " w-full h-10"} onClick={assign} disabled={assigning || !assigneeId}>
                             {assigning ? P.assigning : P.assign}
@@ -3115,7 +3115,7 @@ export function MembersTab({ orgId, org }: { orgId: string; org: OrgInfo }) {
                 <div className="flex items-center gap-2">
                     <h3 className="text-sm font-semibold text-[var(--color-text)]">{t.tabs.members.inviteTitle}</h3>
                     {!requiredMet && (
-                        <span className="text-xs text-amber-600">
+                        <span className="text-xs text-[var(--color-warn)]">
                             {t.tabs.members.setupUnfinished} <Link href="/" className="font-semibold underline">{t.tabs.members.finishOnHome}</Link>
                         </span>
                     )}
@@ -3517,7 +3517,7 @@ function TranscriptCard({ index, entry, onChange, onRemove, onCollapse }: {
             {!hasText && (
                 <div className="space-y-3">
                     <button type="button" onClick={() => fileRef.current?.click()} disabled={loadingFile}
-                        className="w-full border-2 border-dashed border-[var(--color-accent)] rounded-xl p-5 flex flex-col items-center gap-2 bg-teal-50/50 hover:bg-teal-50 transition-colors disabled:opacity-60">
+                        className="w-full border-2 border-dashed border-[var(--color-accent)] rounded-xl p-5 flex flex-col items-center gap-2 bg-[var(--color-good-bg)] hover:bg-[var(--color-good-bg-strong)] transition-colors disabled:opacity-60">
                         <input ref={fileRef} type="file" accept={TRANSCRIPT_TEXT_EXTENSIONS.map(x => "." + x).join(",")} className="hidden" onChange={handleFile} />
                         <div className="w-10 h-10 bg-[var(--color-accent)] rounded-xl flex items-center justify-center">
                             {loadingFile
@@ -3538,15 +3538,15 @@ function TranscriptCard({ index, entry, onChange, onRemove, onCollapse }: {
                         value={entry.text}
                         onChange={e => onChange("text", e.target.value)}
                         className={INPUT + " resize-y"} />
-                    {fileError && <p className="text-xs text-amber-600">{fileError}</p>}
+                    {fileError && <p className="text-xs text-[var(--color-warn)]">{fileError}</p>}
                 </div>
             )}
 
             {/* Does this read like a call? Said before the speaker question,
                 because if it isn't a transcript the speaker question is moot. */}
             {issueMessage && (
-                <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2">
-                    <p className="text-xs text-amber-900">{issueMessage}</p>
+                <div className="rounded-lg border border-[var(--color-warn-border)] bg-[var(--color-warn-bg)] px-3 py-2">
+                    <p className="text-xs text-[var(--color-warn)]">{issueMessage}</p>
                 </div>
             )}
 
@@ -3586,8 +3586,8 @@ function TranscriptCard({ index, entry, onChange, onRemove, onCollapse }: {
                                 ))}
                             </div>
                             {entry.expertSpeaker
-                                ? <p className="text-xs text-green-600">✓ {t.tabs.dna.learningFrom} <span className="font-medium">{entry.expertSpeaker}</span></p>
-                                : <p className="text-xs text-amber-600">{t.tabs.dna.tapAName}</p>
+                                ? <p className="text-xs text-[var(--color-good)]">✓ {t.tabs.dna.learningFrom} <span className="font-medium">{entry.expertSpeaker}</span></p>
+                                : <p className="text-xs text-[var(--color-warn)]">{t.tabs.dna.tapAName}</p>
                             }
                             {entry.expertSpeaker && (() => {
                                 const st = preReadStats(entry.text, entry.expertSpeaker)
@@ -3606,7 +3606,7 @@ function TranscriptCard({ index, entry, onChange, onRemove, onCollapse }: {
                             })()}
                         </>
                     ) : (
-                        <p className="text-xs text-amber-600">
+                        <p className="text-xs text-[var(--color-warn)]">
                             {t.tabs.dna.noSpeakers}
                         </p>
                     )}
@@ -4368,7 +4368,7 @@ export function TeamDNATab({ orgId, org, onApplied }: { orgId: string; org: OrgI
                                     {t.tabs.dna.compareGo}
                                 </button>
                             </div>
-                            {a === b && <p className="text-xs text-amber-700">{t.tabs.dna.compareSame}</p>}
+                            {a === b && <p className="text-xs text-[var(--color-warn)]">{t.tabs.dna.compareSame}</p>}
                         </div>
                     )
                 })()}
@@ -4379,7 +4379,7 @@ export function TeamDNATab({ orgId, org, onApplied }: { orgId: string; org: OrgI
                         return (
                             <button key={p.expert_name} onClick={() => openProfile(p)}
                                 className={CARD + " w-full text-left flex items-center gap-4 hover:border-[var(--color-accent)] transition-colors"}>
-                                <div className="w-11 h-11 rounded-full bg-teal-50 border border-teal-200 flex items-center justify-center text-sm font-semibold text-[var(--color-accent)] flex-shrink-0">
+                                <div className="w-11 h-11 rounded-full bg-[var(--color-good-bg)] border border-[var(--color-good-border)] flex items-center justify-center text-sm font-semibold text-[var(--color-accent)] flex-shrink-0">
                                     {dnaInitials(name)}
                                 </div>
                                 <div className="min-w-0 flex-1">
@@ -4390,7 +4390,7 @@ export function TeamDNATab({ orgId, org, onApplied }: { orgId: string; org: OrgI
                                     </p>
                                     <div className="flex flex-wrap gap-1.5 mt-1.5">
                                         {(p.result.tone?.descriptors ?? []).slice(0, 4).map(d => (
-                                            <span key={d} className="px-2 py-0.5 rounded-full bg-teal-50 text-[var(--color-accent)] text-[11px] border border-teal-200">{d}</span>
+                                            <span key={d} className="px-2 py-0.5 rounded-full bg-[var(--color-good-bg)] text-[var(--color-accent)] text-[11px] border border-[var(--color-good-border)]">{d}</span>
                                         ))}
                                     </div>
                                 </div>
@@ -4515,7 +4515,7 @@ export function TeamDNATab({ orgId, org, onApplied }: { orgId: string; org: OrgI
                                     : "border-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
                             }`}>
                             {rt.label}
-                            {appliedSections.has(rt.key) && <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />}
+                            {appliedSections.has(rt.key) && <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-good-solid)] inline-block" />}
                         </button>
                     ))}
                 </div>
@@ -4532,7 +4532,7 @@ export function TeamDNATab({ orgId, org, onApplied }: { orgId: string; org: OrgI
                             </div>
                             <div className="space-y-2">
                                 {dnaResult.power_phrases.map((p, i) => (
-                                    <label key={i} className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${selPower.has(i) ? "border-[var(--color-accent)] bg-teal-50" : "border-[var(--color-border)] bg-[var(--color-bg)]"}`}>
+                                    <label key={i} className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${selPower.has(i) ? "border-[var(--color-accent)] bg-[var(--color-good-bg)]" : "border-[var(--color-border)] bg-[var(--color-bg)]"}`}>
                                         <input type="checkbox" checked={selPower.has(i)}
                                             onChange={() => toggleIndex(setSelPower, i)}
                                             className="mt-0.5 accent-[var(--color-accent)]" />
@@ -4555,23 +4555,23 @@ export function TeamDNATab({ orgId, org, onApplied }: { orgId: string; org: OrgI
                             </div>
                             <div className="space-y-2">
                                 {dnaResult.phrases_to_avoid.map((p, i) => (
-                                    <label key={i} className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${selAvoid.has(i) ? "border-[var(--color-accent)] bg-teal-50" : "border-[var(--color-border)] bg-[var(--color-bg)]"}`}>
+                                    <label key={i} className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${selAvoid.has(i) ? "border-[var(--color-accent)] bg-[var(--color-good-bg)]" : "border-[var(--color-border)] bg-[var(--color-bg)]"}`}>
                                         <input type="checkbox" checked={selAvoid.has(i)}
                                             onChange={() => toggleIndex(setSelAvoid, i)}
                                             className="mt-0.5 accent-[var(--color-accent)]" />
                                         <div className="min-w-0">
                                             <p className="text-sm text-[var(--color-text)] font-medium">{p.pattern}</p>
                                             <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">{p.why}</p>
-                                            <p className="text-xs text-teal-600 mt-0.5">{t.tabs.dna.instead} {p.better_alternative}</p>
+                                            <p className="text-xs text-[var(--color-good)] mt-0.5">{t.tabs.dna.instead} {p.better_alternative}</p>
                                         </div>
                                     </label>
                                 ))}
                             </div>
                         </div>
                         {(org.voice_profile?.required_phrases?.length || org.voice_profile?.banned_phrases?.length) && (
-                            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-                                <p className="text-xs font-medium text-amber-700 mb-1">{t.tabs.dna.existingPhrases}</p>
-                                <p className="text-xs text-amber-600">
+                            <div className="bg-[var(--color-warn-bg)] border border-[var(--color-warn-border)] rounded-lg p-3">
+                                <p className="text-xs font-medium text-[var(--color-warn)] mb-1">{t.tabs.dna.existingPhrases}</p>
+                                <p className="text-xs text-[var(--color-warn)]">
                                     {t.tabs.dna.existingPhrasesBody(org.voice_profile.required_phrases?.length ?? 0, org.voice_profile.banned_phrases?.length ?? 0)}
                                 </p>
                             </div>
@@ -4594,7 +4594,7 @@ export function TeamDNATab({ orgId, org, onApplied }: { orgId: string; org: OrgI
                         </div>
                         <div className="space-y-3">
                             {dnaResult.objections.map((o, i) => (
-                                <label key={i} className={`flex items-start gap-3 rounded-xl border p-4 cursor-pointer transition-colors ${selObjections.has(i) ? "border-[var(--color-accent)] bg-teal-50/40" : "border-[var(--color-border)] bg-[var(--color-bg)]"}`}>
+                                <label key={i} className={`flex items-start gap-3 rounded-xl border p-4 cursor-pointer transition-colors ${selObjections.has(i) ? "border-[var(--color-accent)] bg-[var(--color-good-bg)]" : "border-[var(--color-border)] bg-[var(--color-bg)]"}`}>
                                     <input type="checkbox" checked={selObjections.has(i)}
                                         onChange={() => toggleIndex(setSelObjections, i)}
                                         className="mt-0.5 accent-[var(--color-accent)]" />
@@ -4620,7 +4620,7 @@ export function TeamDNATab({ orgId, org, onApplied }: { orgId: string; org: OrgI
                                         {o.example_quote && (
                                             <div>
                                                 <p className="text-[10px] uppercase tracking-wide text-[var(--color-muted)] font-semibold">{t.tabs.dna.labelQuote}</p>
-                                                <p className="text-xs text-teal-700 bg-teal-50 rounded-lg px-3 py-2 italic mt-0.5">"{o.example_quote}"</p>
+                                                <p className="text-xs text-[var(--color-good)] bg-[var(--color-good-bg)] rounded-lg px-3 py-2 italic mt-0.5">"{o.example_quote}"</p>
                                             </div>
                                         )}
                                         <div className="border-t border-[var(--color-border)] pt-2">
@@ -4652,13 +4652,13 @@ export function TeamDNATab({ orgId, org, onApplied }: { orgId: string; org: OrgI
                         </div>
                         <div className="space-y-3">
                             {dnaResult.conversation_flow.stages.map((s, i) => (
-                                <label key={i} className={`flex items-start gap-3 rounded-xl border p-4 cursor-pointer transition-colors ${selFlow.has(i) ? "border-[var(--color-accent)] bg-teal-50/40" : "border-[var(--color-border)] bg-[var(--color-bg)]"}`}>
+                                <label key={i} className={`flex items-start gap-3 rounded-xl border p-4 cursor-pointer transition-colors ${selFlow.has(i) ? "border-[var(--color-accent)] bg-[var(--color-good-bg)]" : "border-[var(--color-border)] bg-[var(--color-bg)]"}`}>
                                     <input type="checkbox" checked={selFlow.has(i)}
                                         onChange={() => toggleIndex(setSelFlow, i)}
                                         className="mt-1 accent-[var(--color-accent)]" />
                                     <div className="min-w-0 flex-1 space-y-2">
                                         <div className="flex items-center gap-2">
-                                            <span className="w-6 h-6 rounded-full bg-teal-100 text-[var(--color-accent)] text-xs font-semibold flex items-center justify-center flex-shrink-0">{i + 1}</span>
+                                            <span className="w-6 h-6 rounded-full bg-[var(--color-good-bg-strong)] text-[var(--color-accent)] text-xs font-semibold flex items-center justify-center flex-shrink-0">{i + 1}</span>
                                             <p className="text-sm font-semibold text-[var(--color-text)]">{s.name}</p>
                                         </div>
                                         <p className="text-xs text-[var(--color-text-secondary)] pl-8">{s.description}</p>
@@ -4672,7 +4672,7 @@ export function TeamDNATab({ orgId, org, onApplied }: { orgId: string; org: OrgI
                                             </ul>
                                         )}
                                         {s.transition_signal && (
-                                            <p className="text-xs text-green-700 bg-green-50 rounded-lg px-3 py-1.5 pl-8">
+                                            <p className="text-xs text-[var(--color-good)] bg-[var(--color-good-bg)] rounded-lg px-3 py-1.5 pl-8">
                                                 <span className="font-medium">{t.tabs.dna.moveOnWhen}</span> {s.transition_signal}
                                             </p>
                                         )}
@@ -5036,7 +5036,7 @@ export function BillingTab({ orgId, trialEndsAt }: { orgId: string; trialEndsAt?
 
                 <div className="mt-4 h-2.5 rounded-full bg-[var(--color-line-soft)] overflow-hidden flex">
                     <div className="bg-[var(--color-accent)] h-full" style={{ width: `${memberPct}%` }} />
-                    <div className="bg-amber-400 h-full" style={{ width: `${pendingPct}%` }} />
+                    <div className="bg-[var(--color-warn-solid)] h-full" style={{ width: `${pendingPct}%` }} />
                 </div>
                 {/* Three colours with no key is a puzzle, not a chart: the bar
                     was shipping green/amber/grey and expecting the sentence
@@ -5048,7 +5048,7 @@ export function BillingTab({ orgId, trialEndsAt }: { orgId: string; trialEndsAt?
                     </span>
                     {info.seats_pending > 0 && (
                         <span className="flex items-center gap-1.5 text-xs text-[var(--color-text-secondary)]">
-                            <span className="w-2.5 h-2.5 rounded-sm bg-amber-400" aria-hidden="true" />
+                            <span className="w-2.5 h-2.5 rounded-sm bg-[var(--color-warn-solid)]" aria-hidden="true" />
                             {t.tabs.billing.legendPending(info.seats_pending)}
                         </span>
                     )}
@@ -5060,7 +5060,7 @@ export function BillingTab({ orgId, trialEndsAt }: { orgId: string; trialEndsAt?
                     )}
                 </div>
                 {used >= info.seats_purchased && (
-                    <p className="text-xs text-amber-700 mt-2">
+                    <p className="text-xs text-[var(--color-warn)] mt-2">
                         {t.tabs.billing.allSeatsUsed}
                     </p>
                 )}
@@ -5094,8 +5094,8 @@ export function BillingTab({ orgId, trialEndsAt }: { orgId: string; trialEndsAt?
                         {perSeat && <span className="text-xs text-[var(--color-text-secondary)] pb-2.5">{t.tabs.billing.perSeatNote(perSeat)}</span>}
                     </div>
                     {pilotConfirmSeats != null && (
-                        <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
-                            <p className="text-sm text-amber-900 font-medium">
+                        <div className="mt-3 rounded-xl border border-[var(--color-warn-border)] bg-[var(--color-warn-bg)] p-4">
+                            <p className="text-sm text-[var(--color-warn)] font-medium">
                                 {t.tabs.billing.pilotSeatCap(MAX_PILOT_SEATS, pilotConfirmSeats)}
                             </p>
                             <div className="flex flex-wrap gap-2 mt-3">
@@ -5191,8 +5191,8 @@ export function BillingTab({ orgId, trialEndsAt }: { orgId: string; trialEndsAt?
                     </div>
                     {info.pilot && info.stripe.status === "trialing" && (
                         info.pilot.capped ? (
-                            <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 space-y-2">
-                                <p className="text-xs text-amber-900">
+                            <div className="mt-3 rounded-lg border border-[var(--color-warn-border)] bg-[var(--color-warn-bg)] px-3 py-2.5 space-y-2">
+                                <p className="text-xs text-[var(--color-warn)]">
                                     {t.tabs.billing.pilotCapped(Math.round(info.pilot.minutes_cap / 60))}
                                 </p>
                                 <button className={BTN_PRIMARY} onClick={startPlanNow} disabled={startBusy}>
@@ -5214,7 +5214,7 @@ export function BillingTab({ orgId, trialEndsAt }: { orgId: string; trialEndsAt?
                 </div>
             )}
 
-            {msg && <p className={`text-sm ${isErr ? "text-red-600" : "text-emerald-600"}`}>{msg}</p>}
+            {msg && <p className={`text-sm ${isErr ? "text-red-600" : "text-[var(--color-good)]"}`}>{msg}</p>}
         </div>
     )
 }
