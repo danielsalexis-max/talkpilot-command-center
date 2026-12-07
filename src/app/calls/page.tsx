@@ -186,7 +186,7 @@ export default function CallsPage() {
         const h = t.calls.csv
         const origin = window.location.origin
         downloadCsv(
-            `talkpilot-calls-${new Date().toISOString().slice(0, 10)}.csv`,
+            `talkpilot-calls-${localStamp(new Date().toISOString()).slice(0, 10)}.csv`,
             [h.date, h.call, h.rep, h.email, h.playbook, h.minutes, h.talk, h.overall, h.adherence, h.objections, h.accuracy, h.breaches, h.status, h.link],
             filtered.map(c => [
                 localStamp(c.started_at),
