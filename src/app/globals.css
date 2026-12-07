@@ -25,7 +25,7 @@
   --color-text:          #0E182B;   /* Obsidian */
   --color-text-secondary:#46536A;
   --color-muted:         #5A6B7D;   /* AA on white */
-  /* D-1190: status colors are brand only. Good = teal, needs attention =
+  /* D-1192: status colors are brand only. Good = teal, needs attention =
      slate (no yellow or green), bad = Tailwind red. */
   --color-good:            #076B5E;
   --color-good-bg:         color-mix(in srgb, #C6E5DC 45%, #FFFFFF);
