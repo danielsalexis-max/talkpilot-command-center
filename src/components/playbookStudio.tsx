@@ -336,7 +336,7 @@ export function StagePipeline({ stageRows, playbooks, onOpen, onToggle }: {
                     return (
                         <li key={s} className={`relative h-full min-h-[118px] flex flex-col rounded-[14px] transition-colors ${
                             active
-                                ? `bg-[var(--color-surface)] border shadow-sm hover:border-[var(--color-accent)] ${needsWork ? "border-amber-300" : "border-[var(--color-border)]"}`
+                                ? `bg-[var(--color-surface)] border shadow-sm hover:border-[var(--color-accent)] ${needsWork ? "border-dashed border-[var(--color-border-strong)]" : "border-[var(--color-border)]"}`
                                 : "border border-dashed border-[var(--color-border-strong,var(--color-border))] hover:border-[var(--color-accent)] hover:bg-[var(--color-surface)]"
                         }`}>
                             <button type="button" onClick={() => onOpen(s)}
@@ -345,7 +345,7 @@ export function StagePipeline({ stageRows, playbooks, onOpen, onToggle }: {
                                     active ? "bg-[var(--btn-bg)] text-[var(--btn-ink)]" : "bg-[var(--color-hover,var(--color-bg))] text-[var(--color-text-secondary)]"
                                 }`}>{i + 1}</span>
                                 <span className="text-sm font-semibold text-[var(--color-text)]">{label}</span>
-                                {active && <span className={`text-xs line-clamp-2 ${needsWork ? "text-amber-700" : "text-[var(--color-accent)]"}`}>{meta}</span>}
+                                {active && <span className={`text-xs line-clamp-2 ${needsWork ? "text-[var(--color-text-secondary)]" : "text-[var(--color-accent)]"}`}>{meta}</span>}
                             </button>
                             <button type="button" role="switch" aria-checked={active} aria-label={c.toggleStage(label)}
                                 disabled={busy === s}
@@ -416,12 +416,12 @@ export function SetupAlert({ playbooks, stageRows, onAssign, onOpenStage }: {
     const xc = explainCopy(locale)
     if (unassigned.length === 0 && empty.length === 0 && noGoal.length === 0) return null
     return (
-        <section aria-labelledby="pb-fix" className="rounded-[14px] border border-amber-200 bg-amber-50 p-4 sm:p-5 space-y-3">
+        <section aria-labelledby="pb-fix" className="rounded-[14px] border border-[var(--color-border)] border-l-[3px] border-l-[var(--color-accent)] bg-[var(--color-surface)] shadow-sm px-4 py-3.5 sm:px-5 space-y-3">
             {unassigned.length > 0 && (
                 <div className="space-y-2.5">
                     <div>
-                        <h2 id="pb-fix" className="text-[15px] font-bold text-amber-900">{c.alertUnassigned(unassigned.length)}</h2>
-                        <p className="text-sm text-amber-800">{c.alertUnassignedSub}</p>
+                        <h2 id="pb-fix" className="text-[14px] font-semibold text-[var(--color-text)]">{c.alertUnassigned(unassigned.length)}</h2>
+                        <p className="text-[13px] text-[var(--color-text-secondary)] mt-0.5">{c.alertUnassignedSub}</p>
                     </div>
                     <ul className="space-y-2">
                         {unassigned.map(p => (
@@ -430,7 +430,7 @@ export function SetupAlert({ playbooks, stageRows, onAssign, onOpenStage }: {
                                 <label className="sr-only" htmlFor={`stage-${p.id}`}>{c.pickStage}</label>
                                 <select id={`stage-${p.id}`} defaultValue=""
                                     onChange={e => { if (isSalesStage(e.target.value)) onAssign(p.id, e.target.value) }}
-                                    className="min-h-11 bg-[var(--color-surface)] border border-amber-300 rounded-[10px] px-3 text-sm text-[var(--color-text)]">
+                                    className="min-h-10 bg-[var(--color-surface)] border border-[var(--color-border-strong)] rounded-[10px] px-3 text-sm text-[var(--color-text)]">
                                     <option value="" disabled>{c.pickStage}</option>
                                     {SALES_STAGES.map(s => <option key={s} value={s}>{stageLabel(s, locale)}</option>)}
                                 </select>
@@ -440,28 +440,35 @@ export function SetupAlert({ playbooks, stageRows, onAssign, onOpenStage }: {
                 </div>
             )}
             {empty.length > 0 && (
-                <p className="text-sm text-amber-900 flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span>{c.alertEmpty(empty.map(s => stageLabel(s, locale)).join(", "))}</span>
-                    {empty.map(s => (
-                        <button key={s} type="button" onClick={() => onOpenStage(s)}
-                            className="font-semibold underline underline-offset-2 min-h-11">
-                            {c.open} {stageLabel(s, locale)}
-                        </button>
-                    ))}
-                </p>
+                <StageChips text={c.alertEmpty(empty.map(s => stageLabel(s, locale)).join(", "))}
+                    stages={empty} label={s => stageLabel(s, locale) ?? s} onOpen={onOpenStage} />
             )}
             {noGoal.length > 0 && (
-                <p className="text-sm text-amber-900 flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span>{xc.stage.alertNoSuccess(noGoal.map(s => stageLabel(s, locale)).join(", "))}</span>
-                    {noGoal.map(s => (
-                        <button key={s} type="button" onClick={() => onOpenStage(s)}
-                            className="font-semibold underline underline-offset-2 min-h-11">
-                            {c.open} {stageLabel(s, locale)}
-                        </button>
-                    ))}
-                </p>
+                <StageChips text={xc.stage.alertNoSuccess(noGoal.map(s => stageLabel(s, locale)).join(", "))}
+                    stages={noGoal} label={s => stageLabel(s, locale) ?? s} onOpen={onOpenStage} />
             )}
         </section>
+    )
+}
+
+/// One line of what is missing, then one small teal chip per stage that
+/// opens it. Brand colors only: the old amber box read as off brand.
+function StageChips({ text, stages, label, onOpen }: {
+    text: string; stages: SalesStage[]; label: (s: SalesStage) => string; onOpen: (s: SalesStage) => void
+}) {
+    return (
+        <div className="space-y-2">
+            <p className="text-[13px] text-[var(--color-text-secondary)] leading-relaxed">{text}</p>
+            <div className="flex flex-wrap gap-1.5">
+                {stages.map(s => (
+                    <button key={s} type="button" onClick={() => onOpen(s)}
+                        className="inline-flex items-center gap-1 h-8 px-3 rounded-full text-[12.5px] font-semibold bg-[var(--color-accent-subtle)] text-[var(--color-accent-deep)] hover:bg-[var(--color-hover)] hover:underline underline-offset-2 transition-colors">
+                        {label(s)}
+                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="m9 6 6 6-6 6" /></svg>
+                    </button>
+                ))}
+            </div>
+        </div>
     )
 }
 
@@ -574,7 +581,7 @@ export function PlaybookTable({ playbooks, statusLabel, onEdit, onStatus, onDele
                                                     {stageLabel(stage, locale)}
                                                 </button>
                                             ) : (
-                                                <span className="text-xs font-semibold rounded-full px-2.5 py-1 bg-amber-100 text-amber-800">{c.noStage}</span>
+                                                <span className="text-xs font-semibold rounded-full px-2.5 py-1 bg-[var(--color-line-soft)] text-[var(--color-text-secondary)] border border-[var(--color-border)]">{c.noStage}</span>
                                             )}
                                         </td>
                                         <td className="px-4 py-3 text-[var(--color-text-secondary)]">{c.steps(p.stages?.length ?? 0)}</td>
