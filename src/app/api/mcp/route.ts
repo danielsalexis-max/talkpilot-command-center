@@ -1,6 +1,7 @@
 import { createMcpHandler, withMcpAuth } from "mcp-handler"
 import { registerTalkPilotTools } from "@/lib/mcp/tools"
 import { verifyToken, hipaaRefusalResponse } from "@/lib/mcp/auth"
+import { withJsonResponses } from "@/lib/mcp/jsonResponse"
 
 /// TalkPilot MCP server (D-538): the connector people add to Claude or
 /// ChatGPT. URL: https://teams.talkpilot.co/api/mcp. OAuth via Supabase Auth's
@@ -12,6 +13,9 @@ const handler = createMcpHandler(
     server => registerTalkPilotTools(server),
     {
         serverInfo: { name: "TalkPilot", version: "1.8.0" },
+        // No `subscriptions/listen` streams: a serverless function can't hold
+        // one, and each open one ran to the 60 s limit (2026-12-14).
+        maxSubscriptions: 0,
         instructions:
             "TalkPilot records and coaches the user's live conversations (sales calls, meetings, interviews). " +
             "Use these tools to read their past conversations (summaries, Deep Dive analysis, transcripts), " +
@@ -44,11 +48,16 @@ const authed = withMcpAuth(handler, verifyToken, {
     resourceMetadataPath: "/.well-known/oauth-protected-resource/api/mcp",
 })
 
+/// Every reply is plain JSON and the response is closed (2026-12-14): SSE
+/// replies left open ran to the 60 s limit ~6,700 times in a week. Also logs
+/// each method's time, and which one hangs.
+const jsonOnly = withJsonResponses(authed)
+
 /// HIPAA orgs (D-1141) get a readable 403 before mcp-handler sees the request.
 async function entry(req: Request): Promise<Response> {
     const refusal = await hipaaRefusalResponse(req)
     if (refusal) return refusal
-    return authed(req)
+    return jsonOnly(req)
 }
 
 export { entry as GET, entry as POST, entry as DELETE }
