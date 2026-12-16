@@ -13,6 +13,7 @@ import { ToolIcon } from "@/components/toolIcons"
 import { extractTextFromFile, EXTRACT_ACCEPT } from "@/lib/extractText"
 import { ingestKnowledgeInlineVerbose } from "@/lib/orgBrain"
 import { track, identifyTeamsUser, groupOrg, initAdPixels, trackAdConversion, hjStateChange } from "@/lib/teamsAnalytics"
+import { saveFirstTouch } from "@/lib/firstTouch"
 import { useT, useLocale } from "@/i18n/LocaleProvider"
 import type { Dict } from "@/i18n"
 import { userError } from "@/lib/userError"
@@ -604,6 +605,7 @@ export default function StartPage() {
         if (fresh && !signupCounted(signupKey)) {
             const provider = (user.app_metadata?.provider as string | undefined) ?? "oauth"
             track("account_created", { method: provider })
+            void saveFirstTouch(user.id)
             void callFn("teams-funnel-event", { event: "signup" }).catch(() => {})
         }
         setScreen(s => (s === "account" ? "team" : s))
@@ -667,6 +669,7 @@ export default function StartPage() {
             track(mode === "signup" ? "account_created" : "signed_in", { method: "email" })
             if (mode === "signup") {
                 signupCounted(`tp.start.signup_sent.${user.id}`)
+                void saveFirstTouch(user.id)
                 void callFn("teams-funnel-event", { event: "signup" }).catch(() => {})
             }
             const { data: member } = await supabase.from("org_members")

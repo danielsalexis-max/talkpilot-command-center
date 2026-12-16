@@ -33,6 +33,7 @@ type PH = {
     identify: (id: string, p?: Props) => void
     group: (type: string, key: string, p?: Props) => void
     register: (p: Props) => void
+    setPersonProperties?: (set?: Props, setOnce?: Props) => void
     opt_out_capturing: () => void
     stopSessionRecording?: () => void
     reset: () => void
